@@ -50,8 +50,6 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
 [data-stale="true"] { visibility:hidden !important; transition:visibility 0s linear .15s !important; }
 .wordmark { white-space:nowrap; display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
 .wordmark i { display:inline-block; width:14px; height:14px; background:var(--blue); border-radius:3px; }
-.scene-still, html.still .scene-moving { display:none !important; }
-html.still img.scene-still { display:block !important; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 """
 
@@ -167,6 +165,7 @@ if (!page.getElementById("easyhire-helper")) {
     window.addEventListener("popstate", () => {
       const view = new URLSearchParams(location.search).get("view");
       if (card() && (view === "login" || view === "signup")) switchMode(view, false);
+      else if (view === "interview" && find(".st-key-go_demo button")) find(".st-key-go_demo button").click();
       else location.reload();
     });
     // Show the "drop it here" pose while a file is dragged over the box.
@@ -187,12 +186,17 @@ if (!page.getElementById("easyhire-helper")) {
         event.stopImmediatePropagation();
       }, true);
     }
-    // The pause button swaps every drawing for its still copy.
+    // Copy the project brief, and print the report.
     document.addEventListener("click", (event) => {
-      const toggle = event.target.closest && event.target.closest(".motion-toggle");
-      if (!toggle) return;
-      const still = document.documentElement.classList.toggle("still");
-      toggle.textContent = still ? "Play motion" : "Pause motion";
+      const hit = event.target.closest && event.target.closest("[data-copy], [data-print]");
+      if (!hit) return;
+      if (hit.hasAttribute("data-print")) { window.print(); return; }
+      const bytes = Uint8Array.from(atob(hit.dataset.copy), (c) => c.charCodeAt(0));
+      const label = hit.querySelector('[role="status"]');
+      const say = (words) => { label.textContent = words; setTimeout(() => { label.textContent = "Copy brief"; }, 2500); };
+      if (!navigator.clipboard) { say("Copying is not available here"); return; }
+      navigator.clipboard.writeText(new TextDecoder().decode(bytes))
+        .then(() => say("Copied"), () => say("Could not copy"));
     });
     // Enter presses the button for the mode on screen.
     document.addEventListener("keydown", (event) => {
@@ -209,6 +213,12 @@ if (!page.getElementById("easyhire-helper")) {
       if (rule) rule.dataset.met = event.target.value.length >= 8 ? "1" : "0";
     });
     const tidy = () => {
+      // A random number that lets the server remember a guest's free interview.
+      const marker = find("[data-guest]");
+      if (marker && !document.cookie.includes("easyhire_guest=")) {
+        document.cookie = "easyhire_guest=" + marker.dataset.guest + "; max-age=31536000; path=/; SameSite=Lax"
+          + (location.protocol === "https:" ? "; Secure" : "");
+      }
       const account = card();
       if (!account) delete document.body.dataset.auth;
       else if (!document.body.dataset.auth) setMode(viewFromAddress());

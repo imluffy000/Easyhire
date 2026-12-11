@@ -7,8 +7,9 @@ A Streamlit app for practising job interviews. You enter your name and target ro
 - Three interview questions generated from your role and resume (Groq, `openai/gpt-oss-120b`)
 - Text mode, or a video interviewer powered by Beyond Presence
 - Video interviews run in a separate full screen window that records tab and window switching and ends on the third warning
-- Scorecard with a score per answer, resume fit, missing skills and a suggested project
-- Sign-up and login stored in a local SQLite database, plus a guest demo
+- Practice review with a score per answer, resume fit, skills the resume does not show and a project brief; it can be printed or saved as PDF
+- Sign-up and login stored in a local SQLite database
+- One free interview for guests, then an invitation to create an account. The record is kept in the same database against a random cookie, so clearing cookies or using another browser starts again
 
 ## Setup
 
@@ -38,6 +39,9 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `art.py` | Small icons for the landing page steps |
 | `interview_ui.py` | Interview layout, progress bar and styles |
 | `upload_modal.py` | Resume upload window |
+| `report.py`, `report_art.py` | The practice review after an interview and its drawings |
+| `guest.py` | The guest's free interview, checked on the server |
+| `conversion.py` | Account invitation shown to guests |
 | `auth_panel.py` | Illustration carousel on the account screens |
 | `auth_art.py`, `interview_art.py`, `resume_character.py` | Draw the animated characters; run one to rewrite its SVGs |
 | `assets/` | The generated SVG illustrations |

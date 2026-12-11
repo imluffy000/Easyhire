@@ -34,42 +34,31 @@ button{border:0;background:transparent;padding:0;cursor:pointer;height:44px;min-
 button i{display:block;width:8px;height:8px;border-radius:4px;background:#b9c6e4;transition:width .2s,background .2s}
 button[aria-current="true"] i{width:24px;background:#204cdb}
 button:focus-visible{outline:2px solid #204cdb;outline-offset:-4px;border-radius:8px}
-#pause{margin-left:10px;min-width:44px}
-#pause svg{width:14px;height:14px;fill:currentColor}
-.paused svg *{animation-play-state:paused!important}
 @keyframes in{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#pause{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <main aria-roledescription="carousel" aria-label="What you can do with Easyhire">
 <div class="stage">__SLIDES__</div>
-<nav>__DOTS__<button id="pause" type="button" aria-label="Pause animations"></button></nav>
+<nav>__DOTS__</nav>
 </main>
 <script>
 const slides = [...document.querySelectorAll(".slide")];
 const dots = [...document.querySelectorAll("[data-go]")];
 const main = document.querySelector("main");
-const pause = document.getElementById("pause");
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let current = 0, paused = false, hovering = false, focused = false;
+let current = 0, hovering = false, focused = false;
 function show(index) {
   current = index;
   slides.forEach((slide, i) => { slide.classList.toggle("on", i === index); slide.setAttribute("aria-hidden", i !== index); });
   dots.forEach((dot, i) => dot.setAttribute("aria-current", i === index));
 }
-function icon() {
-  pause.innerHTML = paused
-    ? '<svg viewBox="0 0 14 14"><path d="M3 1.5l9 5.5-9 5.5z"/></svg>'
-    : '<svg viewBox="0 0 14 14"><path d="M2.5 1.5h3v11h-3zM8.5 1.5h3v11h-3z"/></svg>';
-  pause.setAttribute("aria-label", paused ? "Play animations" : "Pause animations");
-}
 let timer;
 function restart() {
   clearInterval(timer);
   if (still) return;
-  timer = setInterval(() => { if (!paused && !hovering && !focused) show((current + 1) % slides.length); }, 7000);
+  timer = setInterval(() => { if (!hovering && !focused) show((current + 1) % slides.length); }, 7000);
 }
 dots.forEach((dot, i) => dot.addEventListener("click", () => { show(i); restart(); }));
-pause.addEventListener("click", () => { paused = !paused; main.classList.toggle("paused", paused); icon(); });
 main.addEventListener("mouseenter", () => hovering = true);
 main.addEventListener("mouseleave", () => hovering = false);
 main.addEventListener("focusin", (event) => focused = event.target.matches(":focus-visible"));
@@ -89,7 +78,7 @@ function follow() {
   show(login ? 1 : 0);
   restart();
 }
-icon(); follow();
+follow();
 new MutationObserver(follow).observe(host.body, { attributes: true, attributeFilter: ["data-auth"] });
 </script>"""
 

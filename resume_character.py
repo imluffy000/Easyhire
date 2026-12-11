@@ -129,11 +129,10 @@ POSES = {
 }
 
 
-def svg(pose, still=False):
-    freeze = "<style>*{animation:none!important}</style>" if still else ""
+def svg(pose):
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 164">'
-        f"{STYLE}{POSES[pose]()}{freeze}</svg>"
+        f"{STYLE}{POSES[pose]()}</svg>"
     )
 
 

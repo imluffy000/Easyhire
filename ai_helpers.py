@@ -82,7 +82,9 @@ def score_interview(role, resume_text, questions, conversation_text):
         "For each question return one sentence in summary and 0 to 3 short missing points. "
         "Return resume_fit_percent as a whole number 0 to 100. Return 3 to 5 missing_skills "
         "of 1 to 4 words. Return one realistic project_idea of two or three sentences for "
-        "a student to build in 2 to 4 weeks."
+        "a student to build in 2 to 4 weeks. Also describe that same project as "
+        "project_objective (one sentence), project_technologies (2 to 6 short names) and "
+        "project_deliverables (3 to 5 short tasks), adding nothing project_idea does not imply."
     )
     numbered = "\n".join(
         f"{index + 1}. {question}" for index, question in enumerate(questions)
@@ -112,12 +114,18 @@ def score_interview(role, resume_text, questions, conversation_text):
             "resume_fit_percent": {"type": "integer"},
             "missing_skills": {"type": "array", "items": {"type": "string"}},
             "project_idea": {"type": "string"},
+            "project_objective": {"type": "string"},
+            "project_technologies": {"type": "array", "items": {"type": "string"}},
+            "project_deliverables": {"type": "array", "items": {"type": "string"}},
         },
         "required": [
             "answers",
             "resume_fit_percent",
             "missing_skills",
             "project_idea",
+            "project_objective",
+            "project_technologies",
+            "project_deliverables",
         ],
         "additionalProperties": False,
     }
@@ -153,6 +161,11 @@ def score_interview(role, resume_text, questions, conversation_text):
         "Your answers are kept for this session. "
         "Please wait a moment and click Try again."
     )
+
+
+def _short_list(value, limit):
+    value = value if isinstance(value, list) else []
+    return [str(item).strip() for item in value if str(item).strip()][:limit]
 
 
 def normalise_result(data, questions):
@@ -198,5 +211,8 @@ def normalise_result(data, questions):
         "resume_fit_percent": fit,
         "missing_skills": skills,
         "project_idea": project,
+        "project_objective": str(data.get("project_objective", "")).strip(),
+        "project_technologies": _short_list(data.get("project_technologies"), 6),
+        "project_deliverables": _short_list(data.get("project_deliverables"), 5),
         "interview_score": round(total / 30 * 100),
     }

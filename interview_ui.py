@@ -34,14 +34,6 @@ def stepper_html(current):
     )
 
 
-def score_ring(value, label, unit):
-    value = int(value)
-    return (
-        f'<div class="ring-box"><div class="ring" style="--to:{value}" role="img" aria-label="{label}: {value} {unit}"></div>'
-        f"<b>{label}</b><small>{unit}</small></div>"
-    )
-
-
 STYLES = """
 :root { --blue:#204cdb; --blue-dark:#193dbb; --ink:#111827; --muted:#5b6a82; --line:#e2e8f0; --ease:cubic-bezier(.22,1,.36,1); }
 [data-testid="stAppViewContainer"] { background:#f8fafc; }
@@ -56,8 +48,6 @@ STYLES = """
 .st-key-topnav [data-testid="stElementContainer"]:has(.account) p { display:flex; align-items:center; gap:12px; height:40px; }
 .status-pill { padding:4px 12px; border-radius:99px; background:#dbeafe; color:#1e3a8a; font-size:12px; font-weight:600; white-space:nowrap; }
 .account { color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
-[data-testid="stMain"] button.motion-toggle { font:500 13px var(--sans); color:var(--muted); background:none; border:0; min-height:40px; padding:0 8px; cursor:pointer; white-space:nowrap; }
-[data-testid="stMain"] button.motion-toggle:hover { color:var(--blue); }
 [data-testid="stMain"] .st-key-topnav [data-testid="stButton"] button { min-height:40px; padding:0 10px; border:0; background:transparent; color:var(--muted); }
 [data-testid="stMain"] .st-key-topnav button p { font-size:13px; font-weight:500; }
 [data-testid="stMain"] .st-key-topnav [data-testid="stButton"] button:hover { background:#dbeafe; color:#1e3a8a; }
@@ -97,8 +87,7 @@ STYLES = """
 .msg { display:flex; gap:10px; align-items:flex-end; animation:arrive .3s var(--ease); }
 .msg.me { justify-content:flex-end; margin:8px 0; }
 .face { flex:0 0 36px; height:36px; }
-.face img.scene-moving { width:36px; height:36px; display:block; }
-html.still .face img.scene-still { width:36px; height:36px; }
+.face img { width:36px; height:36px; display:block; }
 .bubble { max-width:80%; padding:11px 15px; border-radius:16px 16px 16px 5px; background:#fff; border:1px solid var(--line); font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
 .msg.me .bubble { border:0; border-radius:16px 16px 5px 16px; background:var(--blue); color:#fff; }
 @keyframes arrive { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
@@ -110,7 +99,7 @@ html.still .face img.scene-still { width:36px; height:36px; }
 [data-testid="stMain"] .st-key-chips button p { font-size:13px; font-weight:500; }
 [data-testid="stMain"] .st-key-chips [data-testid="stButton"] button:hover { background:#dbeafe; transform:translateY(-2px); }
 
-.st-key-card_video, .st-key-card_text, .st-key-card_skills, .st-key-card_project { background:#fff; border:1px solid var(--line); border-radius:18px; padding:20px; height:100%; transition:transform .2s var(--ease), border-color .2s; }
+.st-key-card_video, .st-key-card_text { background:#fff; border:1px solid var(--line); border-radius:18px; padding:20px; height:100%; transition:transform .2s var(--ease), border-color .2s; }
 .st-key-card_video:hover, .st-key-card_text:hover { transform:translateY(-3px); border-color:var(--blue); }
 .st-key-card_video:focus-within, .st-key-card_text:focus-within { border-color:var(--blue); box-shadow:0 0 0 3px #dbeafe; }
 [data-testid="stMain"] span.msr.mode-icon { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:14px; background:#dbeafe; color:var(--blue); font-size:25px; }
@@ -139,23 +128,6 @@ html.still .face img.scene-still { width:36px; height:36px; }
 [data-testid="stMain"] .done h2 { font-size:28px; margin:12px 0 4px; }
 [data-testid="stMain"] .done p { color:var(--muted); margin:0; }
 
-@property --n { syntax:"<integer>"; initial-value:0; inherits:false; }
-.rings { display:flex; flex-wrap:wrap; gap:16px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:18px; padding:20px; }
-.ring-box { display:flex; flex-direction:column; align-items:center; text-align:center; width:150px; }
-.ring-box b { font-size:13px; margin-top:8px; }
-.ring-box small { color:var(--muted); font-size:12px; }
-.ring { --n:var(--to); width:110px; height:110px; border-radius:50%; display:grid; place-items:center; counter-reset:n var(--n);
-  background:radial-gradient(closest-side,#fff 76%,transparent 77% 100%), conic-gradient(var(--blue) calc(var(--n)*1%), #e6ecf8 0); animation:count 1s var(--ease); }
-.ring::after { content:counter(n); font-size:30px; font-weight:700; color:#1e3a8a; }
-@keyframes count { from { --n:0; } to { --n:var(--to); } }
-.highlights { flex:1 1 200px; }
-[data-testid="stMain"] .highlights p { font-size:14px; margin:0 0 6px; }
-[data-testid="stMain"] .highlights p.note { color:var(--muted); font-size:12.5px; }
-.bar-score { height:8px; border-radius:4px; background:#e6ecf8; overflow:hidden; }
-.bar-score span { display:block; height:100%; width:var(--to); background:var(--blue); animation:grow-bar .9s var(--ease); }
-@keyframes grow-bar { from { width:0; } }
-[data-testid="stMain"] [data-testid="stExpander"] details { border:1px solid var(--line) !important; border-radius:14px; background:#fff; }
-
 /* The two sides are equal panels that fill the height under the progress bar. */
 [data-testid="stMainBlockContainer"] { padding-bottom:20px; }
 .st-key-stage { padding-top:20px; }
@@ -169,7 +141,6 @@ html.still .face img.scene-still { width:36px; height:36px; }
 [class*="st-key-screen_"] { flex:1; justify-content:center; background:#fff; border:1px solid var(--line); border-radius:24px; padding:clamp(18px,3vh,34px) clamp(18px,2.6vw,38px); }
 .st-key-screen_chat { justify-content:flex-start; }
 .st-key-screen_chat > [data-testid="stLayoutWrapper"]:has(> .st-key-chatlog) { flex:1 1 0; min-height:150px; }
-.st-key-screen_scorecard { justify-content:flex-start; }
 .st-key-card_video, .st-key-card_text { min-height:clamp(300px,40vh,430px); }
 .st-key-card_video [data-testid="stElementContainer"]:has([data-testid="stButton"]), .st-key-card_text [data-testid="stElementContainer"]:has([data-testid="stButton"]) { margin-top:auto; }
 [data-testid="stMain"] .st-key-stage h1 { margin-bottom:8px; line-height:1.3; }
@@ -184,11 +155,25 @@ html.still .face img.scene-still { width:36px; height:36px; }
 [data-testid="stMain"] .st-key-workspace p.lead { text-align:center; }
 [data-testid="stMain"] .st-key-workspace ul.chips-info { justify-content:center; }
 
+/* Text interview: 12px inside a group, 20px between the question and the answer, 28px between groups. */
+.st-key-screen_text { gap:0; }
+.st-key-screen_text [data-testid="stMarkdownContainer"] { margin-bottom:0; }
+[data-testid="stMain"] .st-key-screen_text p.q-count { margin:12px 0 0; }
+.st-key-screen_text [class*="st-key-question_"] { gap:20px; margin-top:28px; }
+.st-key-screen_text .msg { align-items:flex-start; gap:14px; }
+.st-key-screen_text .face, .st-key-screen_text .face img { width:44px; height:44px; flex-basis:44px; }
+.st-key-screen_text .bubble { flex:1; max-width:none; padding:16px 20px; border-radius:6px 16px 16px 16px; line-height:1.65; }
+[data-testid="stMain"] .st-key-screen_text textarea { padding:16px 18px; line-height:1.65; }
+.st-key-screen_text .st-key-q_actions { margin-top:24px; gap:12px; }
+.st-key-screen_text .st-key-review { gap:8px; margin-top:24px; }
+.st-key-screen_text .review { padding:16px 20px; }
+.st-key-screen_text [data-testid="stElementContainer"]:has([data-testid="stButton"] button[kind="primary"]) { margin-top:16px; }
+
 @media (max-width:760px) {
     [data-testid="stMain"] ol.steps { display:none !important; }
     [data-testid="stMain"] p.step-count { display:block; text-align:center; font-size:13px; font-weight:600; color:#193dbb; margin:0; }
     .st-key-topnav { flex-wrap:nowrap !important; gap:2px; }
-    .st-key-topnav .status-pill, .st-key-topnav .account, .st-key-topnav button.motion-toggle { display:none !important; }
+    .st-key-topnav .status-pill, .st-key-topnav .account { display:none !important; }
     [class*="st-key-topbar"] button p { display:none; }
     .st-key-stage [data-testid="stHorizontalBlock"]:has(.scene-box) { flex-direction:column; }
     .st-key-stage [data-testid="stHorizontalBlock"]:has(.scene-box) > [data-testid="stColumn"] { width:100% !important; flex:0 0 auto !important; min-width:0 !important; }

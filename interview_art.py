@@ -169,16 +169,14 @@ def svg(name):
     )
 
 
-def _img(text, css_class, description):
+def _img(text, description, css_class=""):
     data = base64.b64encode(text.encode("utf-8")).decode("ascii")
     return f'<img class="{css_class}" src="data:image/svg+xml;base64,{data}" alt="{description}">'
 
 
 def picture(path, description=""):
-    """One drawing twice: moving, and held still for the pause button."""
-    text = (FOLDER / path).read_text(encoding="utf-8")
-    still = text.replace("</svg>", "<style>*{animation:none!important}</style></svg>")
-    return _img(text, "scene-moving", description) + _img(still, "scene-still", "")
+    """A drawing from the assets folder as an image tag."""
+    return _img((FOLDER / path).read_text(encoding="utf-8"), description)
 
 
 def portrait():
@@ -187,7 +185,7 @@ def portrait():
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -56 108 108">'
         f'{STYLE}<circle cx="2" cy="-2" r="54" fill="{SKY}"/>{head(0, 2)}</svg>'
     )
-    return _img(face, "portrait", "Priya, your interview coordinator")
+    return _img(face, "Priya, your interview coordinator", "portrait")
 
 
 if __name__ == "__main__":

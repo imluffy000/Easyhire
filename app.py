@@ -7,8 +7,11 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
+import conversion
+import guest
 from upload_modal import show_upload_step, window_styles
-from interview_ui import STYLES, portrait_html, scene_html, score_ring, stepper_html
+from interview_ui import STYLES, portrait_html, scene_html, stepper_html
+from report import STYLES as REPORT_STYLES, show_report
 from ai_helpers import score_interview
 from avatar import create_interviewer, get_conversation_text, get_minutes_left
 from auth import render_login, render_signup
@@ -35,6 +38,8 @@ if view == "signup":
     render_signup()
     st.stop()
 if view != "interview":
+    # Coming back to the interview later offers the account window again.
+    st.session_state.pop("gate_offered", None)
     render_landing()
     st.stop()
 if (
@@ -51,7 +56,7 @@ def apply_dashboard_styles():
         # A new animation name for each step replays the fade between steps.
         f"@keyframes enter-{step} {{ from {{ opacity:0; transform:translateY(10px); }} to {{ opacity:1; transform:none; }} }}"
         f".st-key-stage {{ animation:enter-{step} .45s cubic-bezier(.22,1,.36,1) both; }}"
-        + STYLES + window_styles(),
+        + STYLES + window_styles() + conversion.STYLES + (REPORT_STYLES if step == "scorecard" else ""),
         page="interview",
     )
 
@@ -59,10 +64,13 @@ def apply_dashboard_styles():
 def clear_session():
     # Return every saved value to a fresh Screen 1 state.
     account_email = st.session_state.get("authenticated_email")
+    guest_token = st.session_state.get("guest_token")
     for key in list(st.session_state.keys()):
         del st.session_state[key]
     if account_email:
         st.session_state.authenticated_email = account_email
+    if guest_token:
+        st.session_state.guest_token = guest_token
     st.session_state.step = "name"
     st.session_state.chat = [
         {
@@ -88,7 +96,7 @@ def show_topbar():
     status = {
         "name": "Getting to know you", "role": "Getting to know you", "resume": "Preparing",
         "choose": "Questions ready", "video": "Video interview", "text": "Text interview",
-        "scoring": "Scoring", "scorecard": "Complete",
+        "scoring": "Scoring", "scorecard": "Results",
     }[step]
     with st.container(key="cardhead"):
         with st.container(horizontal=True, vertical_alignment="center", key="topnav"):
@@ -104,7 +112,6 @@ def show_topbar():
                 st.query_params.clear()
                 st.rerun()
             st.markdown(
-                '<button type="button" class="motion-toggle">Pause motion</button>'
                 f'<span class="account">{html.escape(account_email or "Guest")}</span>',
                 unsafe_allow_html=True,
                 width="content",
@@ -282,6 +289,10 @@ def show_choose_screen():
         mode_card("keyboard", "Text interview", "Type your answers at your own pace.",
                   [f"{count} questions", "No time limit", "No microphone needed"])
         text_clicked = st.button("Start text interview", use_container_width=True)
+    if (video_clicked and not guest.may_start_video()) or (text_clicked and not guest.may_score()):
+        conversion.open_window()
+        conversion.show_window()
+        return
     if video_clicked:
         try:
             with st.spinner("Getting your video interviewer ready..."):
@@ -319,6 +330,10 @@ def show_video_screen():
     if state:
         st.session_state.violations = state.get("violations", [])
     ended = bool(state and state.get("ended"))
+    if state and state.get("started"):
+        guest.call_started()
+        if ended:
+            guest.call_ended()
     # Only what the secure window actually reports is shown here.
     label = "Ended" if ended else "In progress" if state and state.get("started") else "Not started"
     minutes = st.session_state.get("minutes_left")
@@ -407,6 +422,12 @@ def build_text_conversation():
 
 def show_scoring_screen():
     # Fetch a video transcript when needed, then score both modes.
+    if not guest.may_score():
+        st.info("Your free interview has already been scored. Create an account to practise again.")
+        if st.button("Create an account to practise again", type="primary"):
+            conversion.open_window()
+        conversion.show_window()
+        return
     banner = st.empty()
     if st.session_state.mode == "video":
         try:
@@ -429,8 +450,8 @@ def show_scoring_screen():
     else:
         conversation = build_text_conversation()
     banner.markdown(
-        '<div class="done" role="status"><span class="msr" aria-hidden="true">check</span>'
-        "<h2>You did it!</h2><p>Your practice interview is complete. Let's see how you performed.</p></div>",
+        '<div class="done" role="status"><h2>Preparing your review</h2>'
+        "<p>This takes a few seconds.</p></div>",
         unsafe_allow_html=True,
     )
     try:
@@ -447,6 +468,7 @@ def show_scoring_screen():
             st.rerun()
         return
     st.session_state.result = result
+    guest.complete()
     st.session_state.step = "scorecard"
     st.rerun()
 
@@ -462,71 +484,14 @@ def confirm_restart():
         st.rerun()
 
 
-def show_scorecard_screen():
-    # Show only what the scorer returned.
-    result = st.session_state.result
-    video = st.session_state.mode == "video"
-    answers = result["answers"]
-    answered = sum(a["summary"] != "Not answered." for a in answers)
-    st.title("Your interview scorecard", anchor=False)
-    st.markdown(
-        f'<p class="lead">{html.escape(st.session_state.name)} · {html.escape(st.session_state.role)} · '
-        f'{"Video" if video else "Text"} interview · {answered} of 3 answered</p>',
-        unsafe_allow_html=True,
-    )
-    best = max(range(3), key=lambda i: answers[i]["score"])
-    weakest = min(range(3), key=lambda i: answers[i]["score"])
-    highlights = (
-        f"<p><b>Highest scoring answer:</b> question {best + 1}</p>"
-        f"<p><b>Most room to improve:</b> question {weakest + 1}</p>"
-        if answers[best]["score"] != answers[weakest]["score"] else ""
-    )
-    st.markdown(
-        '<div class="rings">'
-        + score_ring(result["interview_score"], "Interview score", "out of 100")
-        + score_ring(result["resume_fit_percent"], "Resume fit for this role", "percent")
-        + f'<div class="highlights">{highlights}<p class="note">AI feedback to practise with, not a hiring decision.</p></div></div>',
-        unsafe_allow_html=True,
-    )
-    st.subheader("Question by question", anchor=False)
-    typed = st.session_state.get("answers", ["", "", ""])
-    for number, answer in enumerate(answers):
-        with st.expander(f"Question {number + 1} · {answer['score']} / 10", expanded=number == 0):
-            st.markdown(f"**{answer['question']}**")
-            st.markdown(
-                f'<div class="bar-score"><span style="--to:{answer["score"] * 10}%"></span></div>',
-                unsafe_allow_html=True,
-            )
-            if not video and typed[number]:
-                st.markdown("**Your answer**")
-                st.text(typed[number])
-            st.markdown("**In short**")
-            st.write(answer["summary"])
-            st.markdown("**What was missing**" if answer["missing"] else "**Nothing important was missing.**")
-            for missing in answer["missing"]:
-                st.write(f"- {missing}")
-    left, right = st.columns(2)
-    with left, st.container(key="card_skills"):
-        st.markdown("**Skills missing from your resume**")
-        st.markdown(
-            '<ul class="chips-info">' + "".join(f"<li>{html.escape(s)}</li>" for s in result["missing_skills"]) + "</ul>",
-            unsafe_allow_html=True,
-        )
-    with right, st.container(key="card_project"):
-        st.markdown("**A project to build next**")
-        st.write(result["project_idea"])
-    if video:
-        violations = st.session_state.get("violations", [])
-        if violations:
-            st.warning(f"{len(violations)} warning(s) recorded during the interview: " + "; ".join(violations))
-        else:
-            st.caption("No tab or window switching was recorded.")
-    with st.container(horizontal=True, key="q_actions"):
-        if st.button("Start a new interview", type="primary"):
-            confirm_restart()
-        if st.button("Return home"):
-            st.query_params.clear()
-            st.rerun()
+def show_results():
+    # The scorecard first; the account window only ever sits on top of it.
+    if guest.is_guest() and guest.completed():
+        conversion.offer_once()
+        answered = show_report("Create an account to practise again", conversion.open_window)
+    else:
+        answered = show_report("Start a new interview", confirm_restart)
+    conversion.show_window(answered=answered, scorecard=True)
 
 
 # The drawing, headline and line of help for each part of the journey.
@@ -537,14 +502,11 @@ STAGE_ART = {
     "choose": ("choose", "Your interview. Your way.", "Speak your answers or type them. Both use the same questions."),
     "text": ("practice", "Take your time.", "A specific example beats a long answer."),
     "scoring": ("scanning", "Reading through your answers.", "This takes a few seconds."),
-    "scorecard": ("feedback", "Every interview makes you better.", "See what was missing and practise it next."),
 }
 
 
 def show_stage_art(step):
     scene, title, text = STAGE_ART[step]
-    if step == "scorecard" and st.session_state.result["interview_score"] >= 70:
-        scene = "confidence"
     slot = st.empty()
     slot.markdown(scene_html(scene), unsafe_allow_html=True)
     st.markdown(f'<div class="stage-copy"><h2>{title}</h2><p>{text}</p></div>', unsafe_allow_html=True)
@@ -558,17 +520,21 @@ SCREENS = {
     "video": show_video_screen,
     "text": show_text_screen,
     "scoring": show_scoring_screen,
-    "scorecard": show_scorecard_screen,
 }
 
 initialise_session()
 apply_dashboard_styles()
 show_topbar()
 
+guest.remember()
 with st.container(key="stage"):
     step = st.session_state.step
     ART_SLOT = None
-    if step == "video":
+    if step in ("name", "role", "resume") and not guest.may_prepare():
+        conversion.show_gate()
+    elif step == "scorecard":
+        show_results()
+    elif step == "video":
         # No drawing here: the interview gets the whole page.
         with st.container(key="workspace"):
             show_video_screen()
