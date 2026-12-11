@@ -1,5 +1,7 @@
 # AI Interviewer: Product Requirements Document (Version 1)
 
+> Note: this document describes the first version, with three questions and a score out of 10 per answer. The current interview engine is described in `README.md`.
+
 > **Instruction to the coding assistant:** Read this whole document, then build everything in it. Do not add features that are not listed. If a small detail is missing, choose the simplest option and leave a short comment in the code saying what you chose.
 
 **Build rules (apply to all code):**

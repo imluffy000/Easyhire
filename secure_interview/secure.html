@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<header><span id="count">Secure interview</span><button id="finish">Finish interview</button></header>
+<header><span id="count">Secure interview</span><span id="time" role="timer"></span><button id="finish">Finish interview</button></header>
 <main id="stage">
   <div class="panel" id="intro">
     <h2>Before you begin</h2>
@@ -34,6 +34,7 @@
 </main>
 <script>
   const LIMIT = 3;
+  const SECONDS = 300;               // the same five minutes the video provider enforces
   const agentId = decodeURIComponent(location.hash.slice(1));
   const el = (id) => document.getElementById(id);
   let call = null, startedAt = 0, lastViolation = 0, count = 0, over = false;
@@ -78,6 +79,13 @@
     el("intro").hidden = true;
     startedAt = Date.now();
     tell("started");
+    const deadline = startedAt + SECONDS * 1000;
+    const clock = setInterval(() => {
+      const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      el("time").textContent = "Time left " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      if (over) clearInterval(clock);
+      else if (!left) end("Time is up. Your answers are saved. Return to the app tab.");
+    }, 500);
   });
   el("resume").addEventListener("click", () => { el("warning").hidden = true; fullScreen(); });
   el("finish").addEventListener("click", () => { end("Finished. You can close this window."); window.close(); });

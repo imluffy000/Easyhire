@@ -2,6 +2,7 @@
 
 import html
 import time
+from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
@@ -12,8 +13,9 @@ import guest
 from upload_modal import show_upload_step, window_styles
 from interview_ui import STYLES, portrait_html, scene_html, stepper_html
 from report import STYLES as REPORT_STYLES, show_report
-from ai_helpers import score_interview
-from avatar import create_interviewer, get_conversation_text, get_minutes_left
+from avatar import NoAnswers, create_interviewer, get_conversation_messages, get_minutes_left
+from evaluation import evaluate
+from transcript import split_answers
 from auth import render_login, render_signup
 from utils import clean_one_line
 from landing import render_landing
@@ -65,12 +67,14 @@ def clear_session():
     # Return every saved value to a fresh Screen 1 state.
     account_email = st.session_state.get("authenticated_email")
     guest_token = st.session_state.get("guest_token")
+    asked_before = st.session_state.get("asked_before", [])
     for key in list(st.session_state.keys()):
         del st.session_state[key]
     if account_email:
         st.session_state.authenticated_email = account_email
     if guest_token:
         st.session_state.guest_token = guest_token
+    st.session_state.asked_before = asked_before
     st.session_state.step = "name"
     st.session_state.chat = [
         {
@@ -269,7 +273,7 @@ def mode_card(icon, title, text, facts):
 
 def show_choose_screen():
     # Let the user choose the video or text interview mode.
-    count = len(st.session_state.questions)
+    count = len(st.session_state.interview["questions"])
     st.title("Your interview is ready!", anchor=False)
     st.markdown(
         f'<p class="lead">{count} questions for the {html.escape(st.session_state.role)} role. Choose how to practise.</p>',
@@ -299,7 +303,7 @@ def show_choose_screen():
                 agent_id = create_interviewer(
                     st.session_state.name,
                     st.session_state.role,
-                    st.session_state.questions,
+                    [q["question_text"] for q in st.session_state.interview["questions"]],
                 )
         except Exception as error:
             st.error(str(error))
@@ -339,7 +343,7 @@ def show_video_screen():
     minutes = st.session_state.get("minutes_left")
     month = f"<li>{int(minutes)} video minutes left this month</li>" if isinstance(minutes, (int, float)) else ""
     status.markdown(
-        f'<ul class="chips-info" role="status"><li class="live">{label}</li><li>3 questions</li>'
+        f'<ul class="chips-info" role="status"><li class="live">{label}</li><li>{len(st.session_state.interview["questions"])} questions</li>'
         f"<li>At most 5 minutes</li>{month}<li>{len(st.session_state.get('violations', []))} warnings</li></ul>",
         unsafe_allow_html=True,
     )
@@ -356,68 +360,108 @@ def keep_draft(index):
 
 
 def move_to(index, current):
-    if current < 3:
+    if current < len(st.session_state.interview["questions"]):
         keep_draft(current)
+        if st.session_state.answer_drafts[current].strip():
+            st.session_state.skipped.discard(current)
     st.session_state.question_index = index
+
+
+def skip_question(index):
+    st.session_state[f"text_answer_{index}"] = ""
+    st.session_state.answer_drafts[index] = ""
+    st.session_state.skipped.add(index)
+    st.session_state.question_index = index + 1
 
 
 def show_text_screen():
     # One question at a time, then a review before anything is sent.
-    st.session_state.setdefault("answer_drafts", ["", "", ""])
+    interview = st.session_state.interview
+    asked = [q["question_text"] for q in interview["questions"]]
+    count = len(asked)
+    interview.setdefault("text_started_at", time.time())
+    drafts = st.session_state.setdefault("answer_drafts", [""] * count)
+    skipped = st.session_state.setdefault("skipped", set())
     index = st.session_state.setdefault("question_index", 0)
-    questions = st.session_state.questions
-    drafts = st.session_state.answer_drafts
-    heading = f"Question {index + 1} of 3" if index < 3 else "Review your answers"
+    done = min(index, count)
+    heading = f"Question {index + 1} of {count}" if index < count else "Review your answers"
     st.markdown(
-        f'<div class="q-progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="{min(index, 3)}">'
-        f'<span style="width:{min(index, 3) / 3 * 100:.0f}%"></span></div><p class="q-count">{heading}</p>',
+        f'<div class="q-progress" role="progressbar" aria-valuemin="0" aria-valuemax="{count}" aria-valuenow="{done}">'
+        f'<span style="width:{done / count * 100:.0f}%"></span></div><p class="q-count">{heading}</p>',
         unsafe_allow_html=True,
     )
-    if index < 3:
+    if index < count:
         with st.container(key=f"question_{index}"):
-            st.markdown(priya_html(f"<strong>{html.escape(questions[index])}</strong>"), unsafe_allow_html=True)
+            st.markdown(priya_html(f"<strong>{html.escape(asked[index])}</strong>"), unsafe_allow_html=True)
             key = f"text_answer_{index}"
             if key not in st.session_state:
                 st.session_state[key] = drafts[index]
             st.text_area(
-                f"Your answer to question {index + 1}", height=150, key=key,
+                f"Your answer to question {index + 1}", height=150, key=key, max_chars=2000,
                 placeholder="Name the problem, what you did and the result.",
                 label_visibility="collapsed", on_change=keep_draft, args=(index,),
             )
         with st.container(horizontal=True, key="q_actions"):
             if index:
                 st.button("Previous", on_click=move_to, args=(index - 1, index))
+            st.button("Skip", type="tertiary", on_click=skip_question, args=(index,))
             st.button(
-                "Next question" if index < 2 else "Review answers", type="primary",
+                "Next question" if index < count - 1 else "Review answers", type="primary",
                 on_click=move_to, args=(index + 1, index),
             )
         return
     with st.container(key="review"):
-        for number, (question, answer) in enumerate(zip(questions, drafts)):
-            shown = html.escape(answer.strip()) or "<em>No answer yet</em>"
+        for number, (question, answer) in enumerate(zip(asked, drafts)):
+            empty = "<em>Skipped</em>" if number in skipped else "<em>No answer yet</em>"
+            shown = html.escape(answer.strip()) or empty
             st.markdown(
                 f'<div class="review"><b>{number + 1}. {html.escape(question)}</b><p>{shown}</p></div>',
                 unsafe_allow_html=True,
             )
-            st.button(f"Edit answer {number + 1}", key=f"edit_{number}", type="tertiary", on_click=move_to, args=(number, 3))
+            st.button(f"Edit answer {number + 1}", key=f"edit_{number}", type="tertiary", on_click=move_to, args=(number, count))
     if st.button("Submit my answers", type="primary"):
         if not any(answer.strip() for answer in drafts):
             st.error("Please answer at least one question before submitting.")
             return
-        st.session_state.answers = [answer.strip() for answer in drafts]
+        interview["answers"] = {
+            q["question_id"]: {"text": drafts[i].strip(), "skipped": i in skipped and not drafts[i].strip()}
+            for i, q in enumerate(interview["questions"])
+        }
+        interview["duration_seconds"] = round(time.time() - interview["text_started_at"])
         st.session_state.step = "scoring"
         st.rerun()
 
 
-def build_text_conversation():
-    # Convert text answers into the format sent to the Groq scorer.
-    lines = []
-    for index, (question, answer) in enumerate(
-        zip(st.session_state.questions, st.session_state.answers)
-    ):
-        lines.append(f"Question {index + 1}: {question}")
-        lines.append(f"Answer {index + 1}: {answer}")
-    return "\n".join(lines)
+def seconds_between(messages):
+    """How long the call ran, from the first message to the last."""
+    stamps = []
+    for message in messages:
+        try:
+            stamps.append(datetime.fromisoformat(str(message.get("sent_at", "")).replace("Z", "+00:00")))
+        except ValueError:
+            continue
+    return round((max(stamps) - min(stamps)).total_seconds()) if len(stamps) > 1 else None
+
+
+def keep_transcript(messages):
+    interview = st.session_state.interview
+    answers = split_answers(messages, interview["questions"])
+    interview["answers"] = answers
+    interview["asked_count"] = sum(record["asked"] for record in answers.values())
+    interview["duration_seconds"] = seconds_between(messages)
+
+
+def use_text_mode():
+    """Carry on in writing, keeping the same questions and anything already said."""
+    interview = st.session_state.interview
+    heard = interview.pop("answers", {})
+    drafts = [heard.get(q["question_id"], {}).get("text", "")[:2000] for q in interview["questions"]]
+    st.session_state.answer_drafts = drafts
+    for index in range(len(drafts)):
+        st.session_state.pop(f"text_answer_{index}", None)
+    st.session_state.question_index = next((i for i, text in enumerate(drafts) if not text), len(drafts))
+    st.session_state.mode = "text"
+    st.session_state.step = "text"
 
 
 def show_scoring_screen():
@@ -428,47 +472,58 @@ def show_scoring_screen():
             conversion.open_window()
         conversion.show_window()
         return
+    interview = st.session_state.interview
+    mode = st.session_state.mode
     banner = st.empty()
-    if st.session_state.mode == "video":
+    if mode == "video" and "answers" not in interview:
         try:
             with st.spinner("Collecting what was said in your interview..."):
-                conversation = get_conversation_text(st.session_state.agent_id)
-            st.session_state.conversation_text = conversation
+                keep_transcript(get_conversation_messages(st.session_state.agent_id))
+        except NoAnswers as error:
+            st.error(str(error))
+            if st.button("Try the video interview again"):
+                st.session_state.step = "choose"
+                st.rerun()
+            if st.button("Use text mode"):
+                keep_transcript(error.messages)
+                use_text_mode()
+                st.rerun()
+            if st.button("Show the review without answers"):
+                keep_transcript(error.messages)
+                for record in interview["answers"].values():
+                    record["transcription_failed"] = record["asked"]
+                st.rerun()
+            return
         except Exception as error:
             st.error(str(error))
             if st.button("Try again"):
                 st.rerun()
-            if "I didn't hear" in str(error):
-                if st.button("Try the video interview again"):
-                    st.session_state.step = "choose"
-                    st.rerun()
-            elif st.button("Use text mode"):
-                st.session_state.mode = "text"
-                st.session_state.step = "text"
+            if st.button("Use text mode"):
+                use_text_mode()
                 st.rerun()
             return
-    else:
-        conversation = build_text_conversation()
     banner.markdown(
-        '<div class="done" role="status"><h2>Preparing your review</h2>'
-        "<p>This takes a few seconds.</p></div>",
+        '<div class="done" role="status"><h2>Reviewing your answers</h2>'
+        "<p>Each answer is checked against its own question.</p></div>",
         unsafe_allow_html=True,
     )
     try:
-        with st.spinner("Scoring your answers..."):
-            result = score_interview(
-                st.session_state.role,
-                st.session_state.resume_text,
-                st.session_state.questions,
-                conversation,
+        with st.spinner("Preparing your scorecard..."):
+            result = evaluate(
+                interview, interview["answers"], mode, st.session_state.resume_text,
+                interview.get("duration_seconds"),
             )
     except Exception as error:
+        # The answers stay in the session, so trying again loses nothing.
         st.error(str(error))
         if st.button("Try again", key="try_scoring"):
             st.rerun()
         return
+    result["asked_count"] = interview.get("asked_count") if mode == "video" else None
     st.session_state.result = result
-    guest.complete()
+    # A microphone failure must not use up the free interview.
+    if not any(item["status"] == "transcription_failed" for item in result["answers"]) or result["answered"]:
+        guest.complete()
     st.session_state.step = "scorecard"
     st.rerun()
 

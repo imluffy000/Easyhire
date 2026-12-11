@@ -1,6 +1,6 @@
 # Easyhire: AI Interviewer
 
-A Streamlit app for practising job interviews. You enter your name and target role, upload a PDF resume, answer questions by video or text, and get a scorecard.
+A Streamlit app for practising job interviews. You enter your name and target role, upload a PDF resume, answer five questions by video or text, and get a scorecard.
 
 ## Features
 
@@ -47,7 +47,11 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `assets/` | The generated SVG illustrations |
 | `theme.py` | Shared colours, type and control styles |
 | `auth.py` | Accounts, login and sign-up |
-| `ai_helpers.py` | Groq question generation and scoring |
+| `llm.py` | Groq calls: strict JSON replies, timeouts and bounded retries |
+| `questions.py` | Writes the five questions from the role and resume |
+| `transcript.py` | Splits a video call's transcript into one answer per question |
+| `evaluation.py` | Marks each answer and calculates every score |
+| `tests/` | Engine tests with faked services: `python -m unittest discover tests` |
 | `secure_interview/` | Monitored interview window |
 | `avatar.py` | Beyond Presence agent and transcript calls |
 | `utils.py` | API keys, resume parsing and text cleanup |
@@ -63,3 +67,9 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 ## Privacy
 
 Resume text and answers are sent to Groq. Video interviews run on Beyond Presence. Never commit `.env` or `users.db`; both are listed in `.gitignore`.
+
+## How an interview is scored
+
+Each assessed answer is marked out of 100: technical accuracy 40, relevance 25, reasoning 20, clarity 15. The interview score is the average of the assessed answers, and completion (answered out of five) is shown separately. Skipped, unanswered and untranscribed questions are not scored.
+
+In video mode all five questions are given to the interviewer when the call is created, and the transcript is matched back to each question after the call. The app receives nothing live from the video window.

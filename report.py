@@ -9,6 +9,7 @@ import html
 
 import streamlit as st
 
+from evaluation import DIMENSIONS, STATUS_LABELS
 from report_art import svg
 
 TABS = ("Overview", "Answers", "Resume fit", "Next steps")
@@ -24,24 +25,12 @@ def _text(value):
     return html.escape(str(value)).replace("$", "&#36;").replace("\r", "").replace("\n", "&#10;")
 
 
-def _read(result, typed, video):
-    """One record per question, with whether it was actually answered."""
-    items = []
-    for index, answer in enumerate(result.get("answers", [])):
-        summary = str(answer.get("summary", "")).strip()
-        score = int(answer.get("score", 0))
-        written = "" if video else str(typed[index] if index < len(typed) else "").strip()
-        unheard = summary.rstrip(".").lower() in ("", "not answered")
-        items.append({
-            "number": index + 1,
-            "question": answer.get("question", ""),
-            "score": score,
-            "summary": "" if unheard else summary,
-            "missing": answer.get("missing", []),
-            "written": written,
-            "answered": (not unheard or score > 0) if video else bool(written),
-        })
-    return items
+def _read(result):
+    """The evaluated questions, numbered for display."""
+    return [
+        {**answer, "number": number, "answered": answer["score"] is not None}
+        for number, answer in enumerate(result["answers"], 1)
+    ]
 
 
 def _list(values, css=""):
@@ -60,24 +49,36 @@ def _capital(words):
 # --- The three numbers and what they mean --------------------------------------
 
 def _metrics(items, result, count):
+    total = len(items)
     if count:
-        score = f'<b>{int(result.get("interview_score", 0))}</b><span>out of 100</span>'
-        note = "All questions assessed." if count == len(items) else "Unanswered questions count as 0 of 10."
+        score = f'<b>{result["interview_score"]}</b><span>out of 100</span>'
+        note = (
+            f"Average of all {total} answers." if count == total
+            else f"Partial assessment: average of {count} of {total} answers."
+        )
     else:
-        score, note = '<b class="none">Not assessed</b>', "No answers were recorded."
+        score, note = '<b class="none">Not assessed</b>', "No answers were assessed."
     fit = result.get("resume_fit_percent")
     if fit is None:
         fit_value, fit_bar = '<b class="none">Not available</b>', ""
     else:
         fit_value = f"<b>{int(fit)}%</b><span>estimated</span>"
         fit_bar = _bar(int(fit), "Resume fit")
+    dimensions = ""
+    if count:
+        rows = "".join(
+            f'<div><dt>{label}</dt><dd>{result["dimensions"][name]}<small>/{most}</small></dd>'
+            f'{_bar(round(result["dimensions"][name] / most * 100), label)}</div>'
+            for name, label, most in DIMENSIONS
+        )
+        dimensions = f'<dl class="dimensions">{rows}</dl>'
     return (
         '<dl class="metrics">'
         f"<div><dt>Interview score</dt><dd>{score}</dd><p>{note}</p></div>"
         f"<div><dt>Resume fit</dt><dd>{fit_value}</dd>{fit_bar}<p>Separate from your interview score.</p></div>"
-        f"<div><dt>Questions answered</dt><dd><b>{count}</b><span>of {len(items)}</span></dd>"
-        f'<p>{"Every question has an answer." if count == len(items) else "Based on this session."}</p></div>'
-        "</dl>"
+        f"<div><dt>Questions answered</dt><dd><b>{count}</b><span>of {total}</span></dd>"
+        f"<p>Completion {round(count / total * 100)}%.</p></div>"
+        f"</dl>{dimensions}"
     )
 
 
@@ -96,17 +97,17 @@ def _summary(items, result, count):
         )
     elif count < len(items):
         text = (
-            f"{count} of {len(items)} questions have a recorded answer. The score is calculated over all "
-            f"{len(items)}, so each unanswered question counts as 0."
+            f"{count} of {len(items)} questions were assessed. This is a partial assessment, "
+            "not comparable with a completed interview."
         )
     else:
         best = max(items, key=lambda item: item["score"])
         worst = min(items, key=lambda item: item["score"])
         text = (
-            f'Your strongest answer was question {best["number"]} ({best["score"]} of 10). '
-            f'The most room to improve is in question {worst["number"]} ({worst["score"]} of 10).'
+            f'Your strongest answer was question {best["number"]} ({best["score"]} of 100). '
+            f'The most room to improve is in question {worst["number"]} ({worst["score"]} of 100).'
             if best["score"] != worst["score"]
-            else f'All {len(items)} answers scored {best["score"]} of 10.'
+            else f'All {len(items)} answers scored {best["score"]} of 100.'
         )
     return f'<p class="summary">{_text(text)}</p>'
 
@@ -116,9 +117,11 @@ def _summary(items, result, count):
 def _steps(items, result):
     steps = []
     open_ones = [str(item["number"]) for item in items if not item["answered"]]
-    weak = sorted((i for i in items if i["answered"] and i["missing"]), key=lambda i: i["score"])
+    weak = sorted((i for i in items if i["answered"] and i["score"] < 80), key=lambda i: i["score"])
     for item in weak[:2]:
-        steps.append((f'Rework your answer to question {item["number"]}', "Cover " + _joined(item["missing"]) + "."))
+        advice = item["improvements"][:2] or (["Cover " + _joined(item["missing"])] if item["missing"] else [])
+        if advice:
+            steps.append((f'Rework your answer to question {item["number"]}', _capital(_joined(advice)) + "."))
     if open_ones:
         noun = "question " if len(open_ones) == 1 else "questions "
         steps.append((f"Prepare an answer to {noun}{_joined(open_ones)}", "Start from the topics listed under Answers."))
@@ -130,8 +133,7 @@ def _steps(items, result):
 
 
 def _skills(result):
-    # The scorer pads short lists with a stand-in, which is not a finding.
-    return [s for s in result.get("missing_skills", []) if s != "Role fundamentals"]
+    return result.get("missing_skills", [])
 
 
 def _step_list(steps):
@@ -144,8 +146,8 @@ def _overview(items, result):
     rows = ""
     for item in items:
         value = (
-            f'{_bar(item["score"] * 10, "Score")}<b>{item["score"]}<small>/10</small></b>'
-            if item["answered"] else '<span class="state">Not answered</span>'
+            f'{_bar(item["score"], "Score")}<b>{item["score"]}<small>/100</small></b>'
+            if item["answered"] else f'<span class="state">{STATUS_LABELS[item["status"]]}</span>'
         )
         rows += f'<li><i>{item["number"]:02d}</i><p>{_text(item["question"])}</p><div>{value}</div></li>'
     return (
@@ -155,18 +157,30 @@ def _overview(items, result):
     )
 
 
-def _question(item, video, open_):
+def _question(item, open_):
     parts = [f'<h4>Question</h4><p>{_text(item["question"])}</p>']
-    if item["written"]:
-        parts.append(f'<h4>Your answer</h4><blockquote>{_text(item["written"])}</blockquote>')
-    elif not item["answered"]:
+    if item["answer"]:
+        parts.append(f'<h4>Your answer</h4><blockquote>{_text(item["answer"])}</blockquote>')
+    elif item["status"] == "transcription_failed":
+        parts.append('<h4>Your answer</h4><p class="quiet">Your voice was not transcribed. This is not scored.</p>')
+    else:
         parts.append('<h4>Your answer</h4><p class="quiet">No answer was recorded.</p>')
-    if item["answered"] and item["summary"]:
-        parts.append(f'<h4>Feedback</h4><p>{_text(item["summary"])}</p>')
+    if item["answered"]:
+        marks = " · ".join(f'{label} {item["dimensions"][name]}/{most}' for name, label, most in DIMENSIONS)
+        parts.append(f"<h4>Marks</h4><p>{marks}</p>")
+        if item["evidence"]:
+            parts.append(f'<h4>Based on</h4><p>{_text(item["evidence"])}</p>')
+    for title, key in (("What worked", "strengths"), ("Factual errors", "factual_errors")):
+        if item[key]:
+            parts.append(f"<h4>{title}</h4>{_list(item[key], 'points')}")
     if item["missing"]:
         title = "Missing concepts" if item["answered"] else "Topics to practise"
         parts.append(f"<h4>{title}</h4>{_list(item['missing'], 'points')}")
-    value = f'{item["score"]} / 10' if item["answered"] else "Not answered"
+    if item["improvements"]:
+        parts.append(f"<h4>How to improve</h4>{_list(item['improvements'], 'points')}")
+    if item["approach"]:
+        parts.append(f'<h4>A way to answer it</h4><p>{_text(item["approach"])}</p>')
+    value = f'{item["score"]} / 100' if item["answered"] else STATUS_LABELS[item["status"]]
     return (
         f'<details{" open" if open_ else ""}><summary><i>{item["number"]:02d}</i>'
         f'<span class="title">{_text(item["question"])}</span><span class="value">{value}</span>'
@@ -175,9 +189,9 @@ def _question(item, video, open_):
     )
 
 
-def _answers(items, video, all_open=False):
+def _answers(items, all_open=False):
     return '<div class="questions">' + "".join(
-        _question(item, video, all_open or item["number"] == 1) for item in items
+        _question(item, all_open or item["number"] == 1) for item in items
     ) + "</div>"
 
 
@@ -237,8 +251,12 @@ def _next(items, result, copy=True):
                 f'<button type="button" class="quiet-button" data-copy="{code}">'
                 '<span class="msr" aria-hidden="true">content_copy</span><span role="status">Copy brief</span></button>'
             )
+        basis = (
+            "Chosen from the weaknesses in your answers." if result.get("recommendation_basis") == "performance"
+            else "Based on your role and resume, as no answers were assessed."
+        )
         project = (
-            f"<section><h3>A project to build next</h3>{body}"
+            f'<section><h3>A project to build next</h3><p class="quiet">{basis}</p>{body}'
             f'<p class="quiet">A learning exercise, not a validated or production system.</p>{button}</section>'
         )
     return (
@@ -247,13 +265,15 @@ def _next(items, result, copy=True):
     )
 
 
-def _session(video, violations):
+def _session(video, violations, asked=None, total=0):
     if not video:
         line = "Text interview. Tab switching is not monitored in this mode."
     elif violations:
         line = f"{len(violations)} tab or window warning(s) recorded: " + "; ".join(map(str, violations)) + "."
     else:
         line = "No tab or window switching was recorded."
+    if video and asked is not None:
+        line += f" The interviewer asked {asked} of {total} prepared questions."
     return (
         f'<footer class="session"><h3>Session</h3><p>{_text(line)}</p>'
         "<p>AI-generated practice feedback is not a hiring decision.</p></footer>"
@@ -266,11 +286,14 @@ def show_report(action, on_action):
     state_ = st.session_state
     result = state_.result
     video = state_.mode == "video"
-    items = _read(result, state_.get("answers", ["", "", ""]), video)
+    items = _read(result)
     count = sum(item["answered"] for item in items)
     kind = "none" if not count else "complete" if count == len(items) else "partial"
     status = {"complete": "Interview complete", "partial": "Partly answered", "none": "Not assessed"}[kind]
     meta = f'{state_.name} · {state_.role} · {"Video" if video else "Text"} interview'
+    seconds = result.get("duration_seconds")
+    if seconds:
+        meta += f" · {seconds // 60} min {seconds % 60} s"
     art = base64.b64encode(svg(kind).encode("utf-8")).decode("ascii")
     intro = (
         f'<header class="intro-block"><div><h1>Your practice review</h1><p class="meta">{_text(meta)}</p>'
@@ -278,7 +301,7 @@ def show_report(action, on_action):
         f'<img src="data:image/svg+xml;base64,{art}" alt=""></header>'
     )
     numbers = _metrics(items, result, count) + _summary(items, result, count)
-    session = _session(video, state_.get("violations", []))
+    session = _session(video, state_.get("violations", []), result.get("asked_count"), len(items))
 
     with st.container(key="report"):
         st.markdown(intro, unsafe_allow_html=True)
@@ -298,7 +321,7 @@ def show_report(action, on_action):
         with overview:
             st.markdown(_overview(items, result), unsafe_allow_html=True)
         with answers:
-            st.markdown(_answers(items, video), unsafe_allow_html=True)
+            st.markdown(_answers(items), unsafe_allow_html=True)
         with fit:
             st.markdown(_fit(result, state_.role), unsafe_allow_html=True)
         with next_:
@@ -309,7 +332,7 @@ def show_report(action, on_action):
     st.markdown(
         '<div class="print-report">'
         f'<h1>Your practice review</h1><p class="meta">{_text(meta)} · {status}</p>{numbers}'
-        f"<h2>Answers</h2>{_answers(items, video, all_open=True)}{_fit(result, state_.role)}"
+        f"<h2>Answers</h2>{_answers(items, all_open=True)}{_fit(result, state_.role)}"
         f"<h2>Next steps</h2>{_next(items, result, copy=False)}{session}</div>",
         unsafe_allow_html=True,
     )
@@ -352,6 +375,11 @@ STYLES = """
 .metrics dd span { color:#64748b; font-size:14px; }
 [data-testid="stMain"] .metrics p { font-size:12.5px; color:#64748b; }
 .metrics .meter { margin-bottom:8px; }
+[data-testid="stMain"] .dimensions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; margin:20px 0 0; }
+.dimensions dt { font-size:13px; font-weight:500; color:#64748b; }
+[data-testid="stMain"] .dimensions dd { margin:4px 0 8px; font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+.dimensions small { font-size:13px; font-weight:500; color:#64748b; }
+@media (max-width:640px) { [data-testid="stMain"] .dimensions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; } }
 .meter { height:6px; border-radius:3px; background:#e6ebf4; overflow:hidden; }
 .meter span { display:block; height:100%; background:#204cdb; animation:meter .6s cubic-bezier(.22,1,.36,1); }
 @keyframes meter { from { width:0; } }

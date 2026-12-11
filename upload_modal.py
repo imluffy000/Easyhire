@@ -6,7 +6,7 @@ import html
 import streamlit as st
 
 import guest
-from ai_helpers import make_questions
+import questions
 from resume_character import svg
 from utils import read_resume
 
@@ -45,12 +45,18 @@ def _finish():
     """Keep the questions and move on to the choice of interview."""
     st.session_state.processing = False
     st.session_state.upload_open = False
-    st.session_state.answer_drafts = ["", "", ""]
+    asked = st.session_state.interview["questions"]
+    st.session_state.answer_drafts = [""] * len(asked)
+    st.session_state.skipped = set()
     st.session_state.question_index = 0
-    for index in range(3):
+    for index in range(len(asked)):
         st.session_state.pop(f"text_answer_{index}", None)
+    # Remembered for this browser session, so the next interview asks something new.
+    st.session_state.asked_before = (
+        st.session_state.get("asked_before", []) + [q["question_text"] for q in asked]
+    )[-15:]
     st.session_state.chat.append(
-        {"who": "assistant", "text": f"Your 3 questions are ready, {st.session_state.name}."}
+        {"who": "assistant", "text": f"Your {len(asked)} questions are ready, {st.session_state.name}."}
     )
     st.session_state.chat.append(
         {"who": "assistant", "text": "How would you like to take the interview?"}
@@ -132,7 +138,9 @@ def _upload_window():
         with status, st.spinner("Reading your resume..."):
             st.session_state.resume_text = read_resume(uploaded)
         with status, st.spinner("Writing questions for your role..."):
-            st.session_state.questions = make_questions(st.session_state.role, st.session_state.resume_text)
+            st.session_state.interview = questions.generate(
+                st.session_state.role, st.session_state.resume_text, st.session_state.get("asked_before", [])
+            )
     except Exception as problem:
         st.session_state.resume_error = str(problem)
         st.session_state.processing = False
