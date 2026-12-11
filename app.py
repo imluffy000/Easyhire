@@ -136,7 +136,8 @@ def show_topbar():
                 unsafe_allow_html=True,
                 width="stretch",
             )
-            if step in PREVIOUS_STEP:
+            # A signed-in person has no name question to go back to.
+            if step in PREVIOUS_STEP and not (step == "role" and account_name(account_email)):
                 st.button("Back", key="topbar_back", icon=":material/arrow_back:", type="tertiary", on_click=go_back)
             home = "Dashboard" if account_email else "Home"
             st.button(home, key="topbar_home", icon=":material/home:", type="tertiary",

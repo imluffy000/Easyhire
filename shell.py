@@ -110,10 +110,14 @@ CSS = HEADER_CSS + """
 [data-testid="stMain"] .page-title h1 { font-size:clamp(25px,3.4vw,34px); line-height:1.2; margin:0 0 8px; }
 .page-title p { color:var(--muted) !important; max-width:44em; margin:0 !important; }
 .panel { border:1px solid var(--line); border-radius:14px; padding:clamp(16px,2.4vw,24px); }
-[data-testid="stMain"] .panel h2 { font-size:18px; margin:0 0 8px; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] .panel h2 { font-size:18px; margin:0 0 8px; }
 .muted { color:var(--muted) !important; font-size:14px !important; }
 [data-testid="stMain"] textarea { border-radius:var(--radius); }
 [data-testid="stMain"] [data-testid="stDownloadButton"] button { width:100%; }
+/* Streamlit pulls the next block up by 16px; these pages space blocks themselves. */
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] { margin-bottom:0; }
+/* The upload box grows with its contents, or the browse button falls out of it. */
+[data-testid="stElementContainer"]:has([data-testid="stFileUploader"]), [data-testid="stFileUploader"], [data-testid="stFileUploader"] section { height:auto !important; max-height:none; flex:0 0 auto !important; }
 [data-testid="stFileUploader"] section { background:#f6f8ff; border:1.5px dashed #a9b9ec; border-radius:14px; flex-wrap:wrap; gap:8px; }
 .st-key-actions { flex-wrap:wrap; gap:10px; }
 [data-testid="stMain"] [data-testid="stExpander"] summary { min-height:44px; }
@@ -136,7 +140,7 @@ SIDEBAR_CSS = """
 .side nav a:hover { background:var(--blue-tint); }
 .side nav a[aria-current="page"] { background:var(--blue-tint); color:var(--blue-dark) !important; font-weight:700; }
 .side nav a[aria-current="page"] span.msr { color:var(--blue); }
-.side-account { margin:auto 0 0 !important; padding:0 10px; font-size:13px !important; color:var(--muted) !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.side-account { margin:auto 0 0 !important; padding:0 10px; font-size:13px !important; color:var(--muted) !important; overflow-wrap:anywhere; }
 /* The fixed bar must not be trapped by Streamlit's wrappers. */
 [data-testid="stElementContainer"]:has(.side) { position:static; }
 @media (max-width:900px) {
