@@ -46,9 +46,8 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 
 ## Known limitations
 
-- **Video mode does not ask the generated questions.** `create_interviewer` in `avatar.py` uses two fixed demo questions, while scoring compares the transcript against the three generated ones. Video scores are therefore unreliable. Text mode is not affected.
 - The secure window deters cheating but cannot prevent it. It cannot see a second device, notes or another person, and its checks run in the browser, so a technical user can bypass them.
-- The second fixed question says the resume has three projects, whatever the resume contains.
+- Video interviews last up to 5 minutes. Your Beyond Presence plan may cap sessions shorter than that.
 - Accounts are kept in `users.db` on the server's disk, so they can be lost on hosts with temporary storage.
 - `PRD.md` differs from the code in places. For example, it specifies no login and a dark theme.
 

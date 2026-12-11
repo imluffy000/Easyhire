@@ -173,7 +173,8 @@ def normalise_result(data, questions):
         missing = [str(point).strip() for point in missing if str(point).strip()][:3]
         normalised.append(
             {
-                "question": str(item.get("question", questions[index])).strip() or questions[index],
+                # Always show the question that was asked, not the AI's rewording.
+                "question": questions[index],
                 "score": score,
                 "summary": summary,
                 "missing": missing,

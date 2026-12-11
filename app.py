@@ -7,7 +7,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from art import RESUME, SCENE, SCORE, VOICE, image
+from art import CHOICE, SEARCH, TARGET, TROPHY, TYPING, UPLOAD, WAVE, WEBCAM, image
 from ai_helpers import make_questions, score_interview
 from avatar import create_interviewer, get_conversation_text, get_minutes_left
 from auth import render_login, render_signup
@@ -45,38 +45,62 @@ if (
 
 def apply_dashboard_styles():
     # Full-width screen: an illustration on the left and the current task on the right.
+    step = st.session_state.get("step", "name")
+    # Leave room under the chat for that step's controls, so the page never scrolls.
+    below_chat = {"resume": 540, "choose": 450}.get(step, 450)
     apply_theme(
+        # A new animation name for each step replays the fade between steps.
+        f"@keyframes enter-{step} {{ from {{ opacity:0; transform:translateY(8px); }} to {{ opacity:1; transform:none; }} }}"
+        f".st-key-stage {{ animation:enter-{step} .4s ease-out; }}"
+        f":root {{ --below-chat:{below_chat}px; }}"
         """
         .stage-note { text-align:center; margin:8px auto 0; max-width:26em; color:var(--muted) !important; }
-        .stage-art .art-img { max-height:52vh; max-width:560px; }
-        .st-key-stage { padding-top:clamp(8px,4vh,48px); }
-        @media (max-width:640px) { .stage-art { display:none; } }
-        .st-key-cardhead { padding:18px 0 14px; border-bottom:1px solid var(--line); margin-bottom:8px; }
-        .card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+        .stage-art .art-img { max-height:36vh; max-width:300px; }
+        .st-key-stage { padding-top:clamp(4px,2.5vh,40px); }
+        [data-testid="stMainBlockContainer"] { padding-bottom:0; }
+        [data-testid="stMain"] [data-testid="stTabs"] button { min-height:40px; border:0; border-radius:0; background:transparent; padding:0 6px; }
+        @media (max-width:640px) {
+            .st-key-stage [data-testid="stColumn"]:first-child, .account, .intro, .minutes { display:none; }
+            .st-key-stage [data-testid="stElementContainer"]:has(.intro), .st-key-stage [data-testid="stElementContainer"]:has(.minutes) { display:none; }
+            .st-key-stage { padding-top:0; --below-chat:560px; }
+            .st-key-cardhead { padding:10px 0 8px; }
+            .st-key-topnav { flex-wrap:nowrap !important; gap:6px; }
+            [data-testid="stMain"] h1 { font-size:22px; }
+            [data-testid="stFileUploader"] section { padding:8px; }
+            [data-testid="stFileUploaderDropzoneInstructions"] { display:none; }
+            [data-testid="stMain"] [data-testid="stTabs"] button { padding:0 2px; }
+        }
+        .st-key-cardhead { padding:18px 0 14px; margin-bottom:8px; }
+        [data-testid="stMain"] .st-key-topnav button { min-height:40px; padding:0 10px; border:0; background:transparent; color:var(--muted); }
+        [data-testid="stMain"] .st-key-topnav button p { font-size:14px; font-weight:500; }
+        [data-testid="stMain"] .st-key-topnav button:hover { background:var(--blue-tint); color:var(--blue-dark); }
+        .st-key-topnav { gap:4px; }
+        .account { display:inline-block; margin-left:16px; line-height:40px; }
+        .st-key-topnav [data-testid="stMarkdownContainer"] { margin-bottom:0; }
         .account { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
         ol.steps { display:flex !important; flex-direction:row !important; gap:8px; width:100%; list-style:none; margin:16px 0 0; padding:0; }
         .steps li { flex:1 1 0; min-width:0; margin:0 !important; padding:8px 0 0 !important; border-top:3px solid var(--line); font-size:14px !important; color:var(--muted) !important; }
-        .steps li.done { border-color:var(--pine); }
-        .steps li.now { border-color:var(--pine); color:var(--ink) !important; font-weight:700; }
+        .steps li.done { border-color:var(--blue); }
+        .steps li.now { border-color:var(--blue); color:var(--ink) !important; font-weight:700; }
         .intro, .minutes { color:var(--muted) !important; margin:0; }
         .minutes { font-size:14px !important; }
-        .st-key-chatlog { max-height:max(220px, calc(100vh - 470px)); overflow-y:auto; flex-wrap:nowrap !important; gap:6px; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; scroll-behavior:smooth; }
+        .st-key-chatlog { max-height:max(130px, calc(100vh - var(--below-chat))); overflow-y:auto; flex-wrap:nowrap !important; gap:6px; padding:4px 0; scroll-behavior:smooth; }
         .st-key-chatlog > * { flex-shrink:0; }
         .st-key-chatlog [data-testid="stMarkdownContainer"] { margin-bottom:0; }
         .msg { display:flex; gap:10px; align-items:flex-end; animation:arrive .25s ease-out; }
         .msg.me { justify-content:flex-end; }
-        .face { flex:0 0 32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--pine); color:#fff; font-size:14px; font-weight:600; }
+        .face { flex:0 0 32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--blue); color:#fff; font-size:14px; font-weight:600; }
         .bubble { max-width:80%; padding:10px 14px; border-radius:14px 14px 14px 4px; background:var(--sunken); font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
-        .msg.me .bubble { border-radius:14px 14px 4px 14px; background:var(--pine); color:#fff; }
+        .msg.me .bubble { border-radius:14px 14px 4px 14px; background:var(--blue); color:#fff; }
         @keyframes arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
         [data-testid="stChatInput"] { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
-        [data-testid="stChatInput"]:focus-within { border-color:var(--pine); }
+        [data-testid="stChatInput"]:focus-within { border-color:var(--blue); }
         [data-testid="stChatInput"] > div { background:var(--surface); border:0; }
         [data-testid="stFileUploader"] section { border:1px dashed var(--muted); border-radius:var(--radius); background:var(--surface); }
         [data-testid="stFileUploader"] section * { color:var(--ink); }
-        [data-testid="stMetric"] { padding:18px 20px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
-        [data-testid="stMetricValue"], [data-testid="stMain"] [data-testid="stMetricValue"] * { font-size:34px !important; font-weight:600; color:var(--pine-dark) !important; line-height:1.25; }
-        [data-testid="stExpander"] details { border:1px solid var(--line) !important; border-radius:var(--radius); background:var(--surface); }
+        [data-testid="stMetric"] { padding:14px 20px; border-radius:var(--radius); background:var(--sunken); }
+        [data-testid="stMetricValue"], [data-testid="stMain"] [data-testid="stMetricValue"] * { font-size:34px !important; font-weight:600; color:var(--blue-dark) !important; line-height:1.25; }
+        [data-testid="stExpander"] details { border:0 !important; border-radius:var(--radius); background:var(--surface); }
         """
     )
 
@@ -106,7 +130,7 @@ def initialise_session():
 
 
 def show_topbar():
-    # Brand, signed-in account and the person's place in the four stages.
+    # Brand, navigation, signed-in account and the person's place in the four stages.
     account_email = st.session_state.get("authenticated_email")
     step = st.session_state.get("step")
     current = {"name": 0, "role": 0, "resume": 1, "choose": 2, "video": 2, "text": 2}.get(step, 3)
@@ -119,21 +143,48 @@ def show_topbar():
         for i, label in enumerate(("Details", "Resume", "Interview", "Scorecard"))
     )
     with st.container(key="cardhead"):
-        st.markdown(
-            '<div class="card-head"><span class="wordmark"><i></i>Easyhire</span>'
-            f'<span class="account">{html.escape(account_email or "Guest")}</span></div>'
-            f'<ol class="steps" aria-label="Progress">{stages}</ol>',
-            unsafe_allow_html=True,
-        )
-        if account_email:
-            _, logout = st.columns([3.9, 1])
-            with logout:
-                if st.button("Log out", use_container_width=True, key="topbar_logout"):
-                    clear_session()
-                    st.session_state.pop("authenticated_email", None)
-                    st.query_params.clear()
-                    st.query_params["view"] = "login"
-                    st.rerun()
+        with st.container(horizontal=True, vertical_alignment="center", key="topnav"):
+            st.markdown(
+                '<span class="wordmark"><i></i>Easyhire</span>',
+                unsafe_allow_html=True,
+                width="stretch",
+            )
+            if step in PREVIOUS_STEP:
+                st.button("Back", key="topbar_back", icon=":material/arrow_back:", type="tertiary", on_click=go_back)
+            if st.button("Home", key="topbar_home", icon=":material/home:", type="tertiary"):
+                st.query_params.clear()
+                st.rerun()
+            st.markdown(
+                f'<span class="account">{html.escape(account_email or "Guest")}</span>',
+                unsafe_allow_html=True,
+                width="content",
+            )
+            if account_email and st.button("Log out", key="topbar_logout", icon=":material/logout:", type="tertiary"):
+                clear_session()
+                st.session_state.pop("authenticated_email", None)
+                st.query_params.clear()
+                st.query_params["view"] = "login"
+                st.rerun()
+        st.markdown(f'<ol class="steps" aria-label="Progress">{stages}</ol>', unsafe_allow_html=True)
+
+
+# Where Back leads, and how much of the conversation is kept on the way there.
+PREVIOUS_STEP = {
+    "role": ("name", 1),
+    "resume": ("role", 3),
+    "choose": ("resume", 5),
+    "video": ("choose", None),
+    "text": ("choose", None),
+    "scoring": ("choose", None),
+}
+
+
+def go_back():
+    # Return to the step before this one.
+    step, keep = PREVIOUS_STEP[st.session_state.step]
+    if keep:
+        st.session_state.chat = st.session_state.chat[:keep]
+    st.session_state.step = step
 
 
 def show_hero():
@@ -306,7 +357,7 @@ def show_choose_screen():
             use_container_width=True,
         )
         st.caption(
-            "Uses up to 3 free avatar minutes. "
+            "Uses up to 5 free avatar minutes. "
             "Allow your microphone when the browser asks."
         )
         if blocked:
@@ -346,7 +397,7 @@ def show_video_screen():
     st.title(f"Your interview, {st.session_state.name}")
     st.write(
         "The interview opens in a secure full screen window. Say hello after the greeting, "
-        "then speak your answers. It ends by itself after at most 3 minutes. "
+        "then speak your answers. You will be asked 3 questions, and it ends by itself after at most 5 minutes. "
         "Switching tabs or apps is recorded, and the third time ends the interview."
     )
     agent_id = st.session_state.agent_id
@@ -374,7 +425,7 @@ def show_text_screen():
         answers.append(
             st.text_area(
                 f"Answer {index + 1}",
-                height=80,
+                height=68,
                 placeholder="Type your answer here",
                 label_visibility="collapsed",
                 key=f"text_answer_{index}",
@@ -460,32 +511,33 @@ def show_scorecard_screen():
         st.metric("Interview score", f"{result['interview_score']} / 100")
     with right:
         st.metric("Resume fit for this role", f"{result['resume_fit_percent']}%")
-    if st.session_state.mode == "video":
-        st.subheader("Interview integrity")
-        violations = st.session_state.get("violations", [])
-        if violations:
-            st.warning(f"{len(violations)} warning(s) recorded during the interview.")
-            for entry in violations:
-                st.write(f"- {entry}")
-        else:
-            st.write("No tab or window switching was recorded.")
-    st.subheader("How you did, question by question")
-    for index, answer in enumerate(result["answers"]):
-        title = f"Q{index + 1}: {answer['question']}  ·  {answer['score']}/10"
-        with st.expander(title):
-            st.write("What you said:")
-            st.write(answer["summary"])
-            st.write("What was missing:")
-            if answer["missing"]:
-                for missing in answer["missing"]:
-                    st.write(f"- {missing}")
+    video = st.session_state.mode == "video"
+    names = [f"Q{i + 1} · {a['score']}/10" for i, a in enumerate(result["answers"])]
+    names += ["Skills", "Next project"] + (["Integrity"] if video else [])
+    tabs = st.tabs(names)
+    for tab, answer in zip(tabs, result["answers"]):
+        with tab:
+            st.markdown(f"**{answer['question']}**")
+            st.write(f"What you said: {answer['summary']}")
+            st.write("What was missing:" if answer["missing"] else "Nothing important was missing.")
+            for missing in answer["missing"]:
+                st.write(f"- {missing}")
+    count = len(result["answers"])
+    with tabs[count]:
+        st.write("Skills missing from your resume:")
+        for skill in result["missing_skills"]:
+            st.write(f"- {skill}")
+    with tabs[count + 1]:
+        st.info(result["project_idea"])
+    if video:
+        with tabs[count + 2]:
+            violations = st.session_state.get("violations", [])
+            if violations:
+                st.warning(f"{len(violations)} warning(s) recorded during the interview.")
+                for entry in violations:
+                    st.write(f"- {entry}")
             else:
-                st.write("Nothing important was missing.")
-    st.subheader("Skills missing from your resume")
-    for skill in result["missing_skills"]:
-        st.write(f"- {skill}")
-    st.subheader("One project to add to your resume")
-    st.info(result["project_idea"])
+                st.write("No tab or window switching was recorded.")
     if st.button("Start a new interview", type="primary"):
         clear_session()
         st.rerun()
@@ -493,22 +545,21 @@ def show_scorecard_screen():
 
 def show_stage_art(step):
     # One animated picture and a short tip for each part of the interview.
-    drawing, width, height, note = {
-        "name": (SCENE, 520, 390, "Start with your name and the role you want."),
-        "role": (SCENE, 520, 390, "Start with your name and the role you want."),
-        "resume": (RESUME, 96, 96, "Your resume shapes the questions you are asked."),
-        "choose": (VOICE, 96, 96, "Speak your answers or type them."),
-        "video": (SCENE, 520, 390, "Find a quiet spot and look at the camera."),
-        "text": (RESUME, 96, 96, "Name the problem, what you did and the result."),
-        "scoring": (SCORE, 96, 96, "Reading through your answers."),
-        "scorecard": (SCORE, 96, 96, "Use the gaps below to plan your next practice."),
+    drawing, note = {
+        "name": (WAVE, "Start with your name."),
+        "role": (TARGET, "Tell us the role you are aiming for."),
+        "resume": (UPLOAD, "Your resume shapes the questions you are asked."),
+        "choose": (CHOICE, "Speak your answers or type them."),
+        "video": (WEBCAM, "Find a quiet spot and look at the camera."),
+        "text": (TYPING, "Name the problem, what you did and the result."),
+        "scoring": (SEARCH, "Reading through your answers."),
+        "scorecard": (TROPHY, "Use the gaps to plan your next practice."),
     }[step]
-    picture = image(drawing, width, height, "", "art-img")
+    picture = image(drawing, 200, 200, "", "art-img")
     st.markdown(
         f'<div class="stage-art">{picture}<p class="stage-note">{note}</p></div>',
         unsafe_allow_html=True,
     )
-
 
 SCREENS = {
     "name": show_name_screen,

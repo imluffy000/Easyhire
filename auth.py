@@ -10,7 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from art import SCENE, image
+from art import DOOR, PROFILE, image
 from theme import apply_theme, page_helper
 
 
@@ -94,14 +94,13 @@ def authenticate_user(email, password):
 def _apply_auth_styles():
     """Lay out the account screens using the shared theme."""
     apply_theme("""
-        [data-testid="stMainBlockContainer"] { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding-top:20px; }
+        [data-testid="stMainBlockContainer"] { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding-top:8px; padding-bottom:4px; }
         [data-testid="stMainBlockContainer"] > div { flex:0 0 auto; }
-        [data-testid="stForm"] { padding:20px 24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
         [data-testid="stMain"] .auth-intro h2 { font-size:clamp(26px,4.4vh,40px); line-height:1.2; margin:clamp(12px,3vh,32px) 0 8px; }
         .auth-intro p { color:var(--muted) !important; margin:0; }
-        .auth-intro .art-img { max-width:560px; max-height:40vh; margin-top:clamp(8px,2vh,24px); }
+        .auth-intro .art-img { max-width:300px; max-height:36vh; margin-top:clamp(8px,2vh,24px); }
         [data-testid="stMain"] h1 { font-size:clamp(24px,3.6vh,30px); }
-        @media (max-width:640px) { .auth-intro .art-img { display:none; } }
+        @media (max-width:640px) { .auth-intro h2, .auth-intro p, .auth-intro .art-img { display:none; } }
     """)
 
 
@@ -113,7 +112,7 @@ def _show_auth_intro(is_signup):
         if is_signup
         else "Sign in to practise with questions written for your role and resume."
     )
-    picture = image(SCENE, 520, 390, "An interviewer and a candidate talking across a desk", "art-img")
+    picture = image(PROFILE if is_signup else DOOR, 200, 200, "", "art-img")
     st.markdown(
         '<a class="wordmark" href="?" target="_self"><i></i>Easyhire</a>'
         f'<div class="auth-intro"><h2>{title}</h2><p>{detail}</p>{picture}</div>',

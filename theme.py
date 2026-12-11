@@ -6,10 +6,10 @@ import streamlit.components.v1 as components
 BASE_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 :root {
-  --paper:#f7f5f0; --surface:#ffffff; --sunken:#efece4;
-  --ink:#1f2724; --muted:#56605b; --line:#dcd7cc;
-  --pine:#1f5c4a; --pine-dark:#17463a; --pine-tint:#e6efea;
-  --clay:#9a4a22; --clay-tint:#f6e9e1;
+  --paper:#ffffff; --surface:#ffffff; --sunken:#f1f5f9;
+  --ink:#0f172a; --muted:#52607a; --line:#d5dce6;
+  --blue:#1d4ed8; --blue-dark:#1e3a8a; --blue-tint:#e8effc;
+  --accent:#1e40af; --accent-tint:#eef4ff;
   --serif:"Poppins",system-ui,sans-serif; --sans:"Poppins",system-ui,sans-serif;
   --radius:8px;
 }
@@ -26,16 +26,19 @@ html, body, [class*="st-"], button, input, textarea { font-family:var(--sans); }
 [data-testid="stCaptionContainer"] p { color:var(--muted) !important; font-size:14px !important; }
 [data-testid="stMain"] button { min-height:44px; padding:0 18px; border-radius:var(--radius); border:1px solid var(--line); background:var(--surface); color:var(--ink); font-weight:600; transition:background .15s ease, border-color .15s ease; }
 [data-testid="stMain"] button p { color:inherit; font-weight:600; }
-[data-testid="stMain"] button:hover { border-color:var(--pine); color:var(--pine-dark); }
-[data-testid="stMain"] button[kind^="primary"] { background:var(--pine); border-color:var(--pine); color:#fff; }
-[data-testid="stMain"] button[kind^="primary"]:hover { background:var(--pine-dark); border-color:var(--pine-dark); color:#fff; }
+[data-testid="stMain"] button:hover { border-color:var(--blue); color:var(--blue-dark); }
+[data-testid="stMain"] button[kind^="primary"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+[data-testid="stMain"] button[kind^="primary"]:hover { background:var(--blue-dark); border-color:var(--blue-dark); color:#fff; }
 [data-testid="stMain"] button:disabled { opacity:.5; cursor:not-allowed; }
-[data-testid="stMain"] button:focus-visible, a:focus-visible { outline:3px solid var(--clay); outline-offset:2px; }
+[data-testid="stMain"] button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="base-input"] { background:var(--surface) !important; border-color:var(--line) !important; border-radius:var(--radius) !important; }
-[data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within { border-color:var(--pine) !important; box-shadow:0 0 0 2px var(--pine-tint); }
+[data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within { border-color:var(--blue) !important; box-shadow:0 0 0 2px var(--blue-tint); }
 [data-testid="stMain"] [data-baseweb="input"] button { min-height:0; padding:0 12px; border:0; background:transparent; }
 input, textarea { color:var(--ink) !important; font-size:16px !important; }
-[data-testid="stAlert"] { border:1px solid var(--line); border-left:3px solid var(--clay); border-radius:var(--radius); background:var(--clay-tint); }
+[data-testid="stChatInput"] [data-baseweb] { border:0 !important; box-shadow:none !important; background:transparent !important; }
+[data-testid="InputInstructions"] { display:none !important; }
+[data-testid="stForm"] { border:0 !important; padding:0 !important; }
+[data-testid="stAlert"] { border:0; border-radius:var(--radius); background:var(--accent-tint); }
 [data-testid="stAlert"] * { color:var(--ink) !important; }
 [data-testid="stAlertContainer"] { background:transparent !important; }
 [data-testid="stHeader"] { display:none; }
@@ -46,7 +49,7 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
    after a short delay so quick updates do not flicker. */
 [data-stale="true"] { visibility:hidden !important; transition:visibility 0s linear .15s !important; }
 .wordmark { display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
-.wordmark i { display:inline-block; width:14px; height:14px; background:var(--pine); border-radius:3px; }
+.wordmark i { display:inline-block; width:14px; height:14px; background:var(--blue); border-radius:3px; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 """
 
