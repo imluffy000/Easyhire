@@ -35,6 +35,7 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 |---|---|
 | `app.py` | Entry point, routing and interview screens |
 | `landing.py` | Landing page |
+| `theme.py` | Shared colours, type and control styles |
 | `auth.py` | Accounts, login and sign-up |
 | `ai_helpers.py` | Groq question generation and scoring |
 | `secure_interview/` | Monitored interview window |

@@ -1,4 +1,4 @@
-"""Streamlit screens for the AI Interviewer app."""
+"""Streamlit screens for the Easyhire interview app."""
 
 import html
 import time
@@ -12,9 +12,10 @@ from avatar import create_interviewer, get_conversation_text, get_minutes_left
 from auth import render_login, render_signup
 from utils import clean_one_line, read_resume
 from landing import render_landing
+from theme import apply_theme
 
 st.set_page_config(
-    page_title="AI Interviewer",
+    page_title="Easyhire",
     layout="centered",
 )
 
@@ -41,168 +42,39 @@ if (
     render_login()
     st.stop()
 
-PRIYA_AVATAR = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-<defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
-<stop stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs>
-<circle cx="48" cy="48" r="48" fill="url(#pg)"/>
-<text x="48" y="62" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-size="42"
-      font-weight="800" fill="#fff">P</text>
-</svg>"""
-USER_AVATAR = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-<circle cx="48" cy="48" r="48" fill="#eff6ff"/>
-<circle cx="48" cy="34" r="14" fill="none" stroke="#2563eb" stroke-width="5"/>
-<path d="M20 82c2-16 13-25 28-25s26 9 28 25" fill="none"
-      stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-</svg>"""
-
-
 def apply_dashboard_styles():
-    # One product, one look: the landing page's white, blue and Manrope,
-    # with the interview framed as a single centred chat card.
-    st.markdown(
+    # A single centred column for the interview, with wider video and results screens.
+    wide = st.session_state.get("step") in ("video", "text", "scorecard")
+    apply_theme(
+        f":root {{ --column:{860 if wide else 640}px; }}"
         """
-        <style>
-        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
-        :root { --blue: #2563eb; --blue-dark: #1d4ed8; --navy: #0f172a; --slate: #64748b;
-                --line: #e2e8f0; --soft: #f8fbff; --card-w: 600px; --gutter: 28px; }
-        html, body, [class*="st-"], button, input, textarea { font-family: "Manrope", Arial, sans-serif; }
-        [data-testid="stIconMaterial"], span[class*="material-symbols"], .material-symbols-rounded { font-family: "Material Symbols Rounded" !important; }
-        [data-testid="stAppViewContainer"] {
-            color: var(--navy);
-            background:
-                radial-gradient(760px 420px at 50% -8%, #dbeafe 0%, rgba(219,234,254,0) 70%),
-                linear-gradient(180deg, #f3f7fd 0%, #eaf0f9 100%);
-        }
-        [data-testid="stSidebar"] { display: none; }
-        [data-testid="stHeader"] { background: transparent; }
-        [data-testid="stToolbar"], [data-testid="stStatusWidget"], [data-testid="stDecoration"], [data-testid="stAppDeployButton"] { display: none !important; }
-        [data-testid="stMainBlockContainer"] {
-            position: relative; max-width: var(--card-w); margin: var(--gutter) auto 0;
-            min-height: calc(100vh - var(--gutter) - 112px); padding: 0 22px 1.2rem;
-            border-radius: 20px 20px 0 0; background: #fff;
-            border: 1px solid #dbe3ef; border-bottom: 0;
-            box-shadow: 0 -2px 0 rgba(15,23,42,0), 0 4px 12px rgba(15, 23, 42, .04);
-        }
-        [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] { gap: .6rem; }
-        .st-key-cardhead { position: sticky; top: 0; z-index: 5; margin: 0 -22px 14px !important; padding: 22px 22px 22px !important; min-height: 88px !important; box-sizing: border-box; }
-        .st-key-cardhead > div { padding: 0 !important; margin: 0 !important; }
-        .st-key-cardhead::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: calc(100% + 44px);
-                                   background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); border-radius: 20px 20px 0 0; }
-        .st-key-cardhead [data-testid="stMarkdownContainer"] > div, .st-key-cardhead .card-head { margin: 0; }
-        .st-key-cardhead [data-testid="stMarkdownContainer"] p { margin: 0; }
-        .st-key-cardhead [data-testid="stVerticalBlock"] { gap: .45rem; }
-        .st-key-cardhead button { min-height: 32px; font-size: 12.5px; border-radius: 9px; }
-        .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .msg { display: flex; align-items: flex-end; gap: 10px; margin: 2px 0; }
-        .msg.me { flex-direction: row-reverse; }
-        .av { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 50%;
-              color: #fff; font-size: 15px; font-weight: 800; background: linear-gradient(180deg, #3b82f6, #1d4ed8);
-              box-shadow: 0 6px 14px rgba(37,99,235,.28); }
-        .av.user { background: #eff6ff; border: 1px solid #dbeafe; box-shadow: none; }
-        .av.user svg { width: 18px; height: 18px; }
-        .bubble { max-width: 82%; padding: 10px 14px 11px; border-radius: 16px; border-bottom-left-radius: 5px;
-                  background: #f1f5f9; border: 1px solid #e8eef6; color: var(--navy); font-size: 14.5px; line-height: 1.55; }
-        .msg.me .bubble { border-radius: 16px; border-bottom-right-radius: 5px; color: #fff; font-weight: 600; border: 0;
-                  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-                  box-shadow: 0 8px 16px -4px rgba(37,99,235,.45), inset 0 1px 1px rgba(255,255,255,.3); }
-        .bubble .who { margin-bottom: 4px; }
-        .bubble.wait { padding: 12px 14px; }
-        .brand { display: flex; align-items: center; gap: 11px; }
-        .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px;
-                      background: var(--blue); box-shadow: 0 8px 20px rgba(37,99,235,.18); }
-        .brand-mark svg { width: 20px; height: 20px; }
-        .brand strong { display: block; color: var(--navy); font-size: 15px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
-        .brand small { display: flex; align-items: center; gap: 6px; margin-top: 3px; color: var(--slate);
-                       font-size: 10px; font-weight: 800; letter-spacing: .08em; }
-        .brand small i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; }
-        .chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 7px;
-                border: 1px solid #dbeafe; border-radius: 999px; background: var(--soft);
-                color: #1e3a8a; font-size: 12px; font-weight: 700; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
-        .chip span { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: #dbeafe; flex: 0 0 22px; }
-        .chip svg { width: 12px; height: 12px; }
-        .intro { margin: 6px 0 2px; color: var(--slate); font-size: 14px; line-height: 1.6; }
-        .minutes { display: inline-flex; align-items: center; gap: 7px; margin: 2px 0 10px; padding: 6px 11px;
-                   border: 1px solid #dbeafe; border-radius: 999px; background: var(--soft);
-                   color: #3b628e; font-size: 11.5px; font-weight: 700; }
-        .minutes b { color: var(--navy); font-weight: 800; } .minutes svg { width: 13px; height: 13px; }
-        [data-testid="stMain"] p, [data-testid="stMain"] li, [data-testid="stMain"] label, [data-testid="stMain"] h1,
-        [data-testid="stMain"] h2, [data-testid="stMain"] h3, [data-testid="stMain"] [data-testid="stWidgetLabel"],
-        [data-testid="stMain"] [data-testid="stMarkdownContainer"] { color: var(--navy); }
-        [data-testid="stMain"] h1 { font-size: 24px; font-weight: 800; letter-spacing: -.5px; padding: 0; }
-        [data-testid="stCaptionContainer"], [data-testid="stMain"] [data-testid="stCaptionContainer"] p { color: var(--slate); }
-        [data-testid="stHorizontalBlock"] { align-items: center; }
-
-        [data-testid="stChatMessage"] { margin: 0; padding: 0; gap: 10px; background: transparent; border: 0; box-shadow: none; }
-        [data-testid="stChatMessage"] img { width: 2.15rem; height: 2.15rem; border-radius: 50%; object-fit: cover;
-                                             border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line), 0 6px 14px rgba(15,23,42,.08); }
-        [data-testid="stChatMessageContent"] { padding: 11px 15px; max-width: 86%; border-radius: 16px; border-top-left-radius: 5px;
-            background: #f1f5f9; border: 1px solid #e8eef6; }
-        [data-testid="stChatMessage"] p { color: var(--navy); font-size: 14.5px; line-height: 1.55; margin: 0; }
-        .who { display: block; margin: 0 0 3px; color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: .09em; }
-        [class*="st-key-umsg"] [data-testid="stChatMessage"] { flex-direction: row-reverse; }
-        [class*="st-key-umsg"] [data-testid="stChatMessageContent"] { border-radius: 16px; border-bottom-right-radius: 5px;
-            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); border: 0;
-            box-shadow: 0 8px 16px -4px rgba(37,99,235,.45), inset 0 1px 1px rgba(255,255,255,.3); }
-        [class*="st-key-umsg"] [data-testid="stChatMessage"] p { color: #fff; font-weight: 600; }
-        .typing { display: inline-flex; align-items: center; gap: 4px; height: 20px; }
-        .typing i { width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; animation: pulse 1.4s ease-in-out infinite; }
-        .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
-        @keyframes pulse { 0%, 100% { opacity: .3; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
-
-        [data-testid="stBottom"], [data-testid="stBottom"] > div { background: transparent; }
-        [data-testid="stBottom"] { padding-bottom: var(--gutter); }
-        [data-testid="stBottomBlockContainer"] { max-width: var(--card-w); margin: 0 auto; padding: 6px 18px 18px;
-            background: #fff; border: 1px solid #dbe3ef; border-top: 0; border-radius: 0 0 20px 20px;
-            box-shadow: 0 30px 60px -24px rgba(15,23,42,.22); }
-        [data-testid="stChatInput"] { border: 1px solid #cbd5e1; border-radius: 14px; background: var(--soft); box-shadow: none; }
-        [data-testid="stChatInput"]:focus-within { border-color: #93c5fd; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
-        [data-testid="stChatInput"] textarea { color: var(--navy); background: transparent; }
-        [data-testid="stChatInput"] textarea::placeholder { color: #94a3b8; }
-        [data-testid="stChatInput"] button { color: #fff; background: var(--blue); border-radius: 10px; }
-        [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { color: var(--navy); background: #fff; border-color: #cbd5e1; }
-
-        [data-testid="stMain"] button { min-height: 38px; border-radius: 10px; border: 1px solid var(--line);
-            color: #1e293b; background: #fff; font-weight: 700; font-size: 13px;
-            transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, color .18s ease; }
-        [data-testid="stMain"] button:hover { border-color: #bfdbfe; box-shadow: 0 8px 18px rgba(15,23,42,.06); color: var(--blue-dark); transform: translateY(-1px); }
-        [data-testid="stMain"] button[kind="primary"] { border-color: var(--blue); color: #fff; background: var(--blue);
-            box-shadow: 0 8px 20px rgba(37,99,235,.18); }
-        [data-testid="stMain"] button[kind="primary"]:hover { border-color: var(--blue-dark); background: var(--blue-dark); color: #fff; }
-        [data-testid="stFileUploader"] section { border: 1px dashed #bfdbfe; border-radius: 12px; background: #fafdff; }
-        [data-testid="stMetric"], [data-testid="stExpander"] { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-        [data-testid="stFileUploader"] section { border: 1px dashed #bfdbfe; border-radius: 14px; background: var(--soft); padding: 1rem; }
-        [data-testid="stFileUploader"] { margin-top: 18px; }
-        .st-key-resume_continue { margin-top: 6px; }
-        .st-key-choose { margin-top: 18px; }
-        .st-key-choose [data-testid="stHorizontalBlock"] { gap: 16px; }
-        [data-testid="stFileUploader"] section * { color: var(--navy); }
-        [data-testid="stFileUploader"] section small, [data-testid="stFileUploader"] section span { color: var(--slate); }
-        [data-testid="stFileUploader"] section button { background: #fff; }
-        [data-testid="stMain"] [data-testid="stWidgetLabel"] p { font-weight: 700; font-size: 13px; }
-        [data-testid="stAlert"] { border: 1px solid #dbeafe; border-radius: 12px; background: var(--soft); color: var(--navy); }
-        [data-testid="stAlert"] * { color: var(--navy); }
-        [data-testid="stMetric"] { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
-        [data-testid="stMetricLabel"] p { color: var(--slate); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-        [data-testid="stMetricValue"] { color: var(--blue-dark); font-weight: 800; letter-spacing: -.5px; }
-        [data-testid="stExpander"], [data-testid="stExpander"] details { border: 1px solid var(--line) !important; border-radius: 14px; background: #fff; }
-        [data-testid="stExpander"] summary { padding: .7rem 1rem; font-weight: 700; }
-        [data-testid="stExpander"] summary:hover { color: var(--blue-dark); }
-        [data-testid="stMain"] h2, [data-testid="stMain"] h3 { font-size: 16px; font-weight: 800; letter-spacing: -.2px; margin-top: .4rem; padding: 0; }
-        [data-testid="stMain"] [data-testid="stTextArea"] textarea { border-radius: 12px; font-size: 14px; }
-        [data-testid="stMain"] [data-testid="stSpinner"] { color: var(--slate); }
-        [data-testid="stLinkButton"] a { border-radius: 10px; border: 1px solid var(--line); color: #1e293b; font-weight: 700; background: #fff; }
-        .stHorizontalBlock [data-testid="stCaptionContainer"] { line-height: 1.45; }
-        @media (max-width: 640px) {
-            :root { --gutter: 0px; }
-            [data-testid="stMainBlockContainer"] { max-width: 100%; height: 100vh; border-radius: 0; border: 0; }
-            [data-testid="stBottomBlockContainer"] { padding-bottom: 14px; }
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
+        [data-testid="stMainBlockContainer"] { max-width:var(--column); padding:0 20px 7rem; }
+        .st-key-cardhead { padding:18px 0 14px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+        .card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+        .account { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
+        ol.steps { display:flex !important; flex-direction:row !important; gap:8px; width:100%; list-style:none; margin:16px 0 0; padding:0; }
+        .steps li { flex:1 1 0; min-width:0; margin:0 !important; padding:8px 0 0 !important; border-top:3px solid var(--line); font-size:14px !important; color:var(--muted) !important; }
+        .steps li.done { border-color:var(--pine); }
+        .steps li.now { border-color:var(--pine); color:var(--ink) !important; font-weight:700; }
+        .intro, .minutes { color:var(--muted) !important; margin:0; }
+        .minutes { font-size:14px !important; }
+        .msg { display:flex; margin:4px 0; }
+        .msg.me { justify-content:flex-end; }
+        .bubble { max-width:82%; padding:12px 16px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); line-height:1.55; }
+        .msg.me .bubble { background:var(--pine-tint); border-color:var(--pine-tint); }
+        .who { display:block; margin-bottom:2px; color:var(--pine); font-size:13px; font-weight:700; }
+        [data-testid="stBottom"], [data-testid="stBottom"] > div { background:var(--paper); }
+        [data-testid="stBottomBlockContainer"] { max-width:var(--column); padding:10px 20px 20px; }
+        [data-testid="stChatInput"] { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+        [data-testid="stChatInput"]:focus-within { border-color:var(--pine); }
+        [data-testid="stChatInput"] > div { background:var(--surface); border:0; }
+        [data-testid="stFileUploader"] section { border:1px dashed var(--muted); border-radius:var(--radius); background:var(--surface); }
+        [data-testid="stFileUploader"] section * { color:var(--ink); }
+        [data-testid="stMetric"] { padding:18px 20px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+        [data-testid="stMetricValue"] { font-family:var(--serif); color:var(--pine-dark); }
+        [data-testid="stExpander"] details { border:1px solid var(--line) !important; border-radius:var(--radius); background:var(--surface); }
+        """
     )
-    if st.session_state.get("step") in ("video", "text", "scorecard"):
-        st.markdown("<style>:root { --card-w: 960px; }</style>", unsafe_allow_html=True)
 
 
 def clear_session():
@@ -217,7 +89,6 @@ def clear_session():
         {
             "who": "assistant",
             "text": "Hi! What's your name?",
-            "typing_pending": True,
         }
     ]
     st.session_state.minutes_left = None
@@ -231,27 +102,23 @@ def initialise_session():
 
 
 def show_topbar():
-    # Card header: brand on the left, account chip on the right, actions in the same strip.
+    # Brand, signed-in account and the person's place in the four stages.
     account_email = st.session_state.get("authenticated_email")
+    step = st.session_state.get("step")
+    current = {"name": 0, "role": 0, "resume": 1, "choose": 2, "video": 2, "text": 2}.get(step, 3)
+    stages = "".join(
+        '<li class="{}"{}>{}</li>'.format(
+            "now" if i == current else "done" if i < current else "",
+            ' aria-current="step"' if i == current else "",
+            label,
+        )
+        for i, label in enumerate(("Details", "Resume", "Interview", "Scorecard"))
+    )
     with st.container(key="cardhead"):
         st.markdown(
-            f"""
-            <div class="card-head">
-                <div class="brand">
-                    <span class="brand-mark">
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M7.5 7.5h9v9h-9z" stroke="white" stroke-width="1.7"/>
-                            <path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21" stroke="white" stroke-width="1.7" stroke-linecap="round"/>
-                            <circle cx="12" cy="12" r="2" fill="white"/>
-                        </svg>
-                    </span>
-                    <span><strong>AI Interviewer</strong><small><i></i>PRIYA IS ONLINE</small></span>
-                </div>
-                <div class="chip"><span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round">
-                        <circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></span>{account_email or "Guest demo"}</div>
-            </div>
-            """,
+            '<div class="card-head"><span class="wordmark"><i></i>Easyhire</span>'
+            f'<span class="account">{html.escape(account_email or "Guest")}</span></div>'
+            f'<ol class="steps" aria-label="Progress">{stages}</ol>',
             unsafe_allow_html=True,
         )
         if account_email:
@@ -266,45 +133,28 @@ def show_topbar():
 
 
 def show_hero():
-    # Short intro line inside the card.
+    # Short intro line above the conversation.
     st.markdown(
-        '<p class="intro">Practise a real interview with an AI video interviewer. It takes about 5 minutes.</p>',
+        '<p class="intro">A practice interview takes about five minutes.</p>',
         unsafe_allow_html=True,
     )
 
 
-USER_ICON = (
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round">'
-    '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>'
-)
-
-
 def priya_html(body):
-    # One Priya bubble: monogram avatar, name line, then the message body.
+    # One message from the interview coordinator.
     return (
-        '<div class="msg ai"><div class="av">P</div><div class="bubble">'
-        '<span class="who">PRIYA · AI INTERVIEWER</span>' + body + "</div></div>"
+        '<div class="msg"><div class="bubble">'
+        '<span class="who">Priya, interview coordinator</span>' + body + "</div></div>"
     )
 
 
 def user_html(text):
-    # One user bubble on the right with the user icon.
-    return (
-        '<div class="msg me"><div class="av user">' + USER_ICON + "</div>"
-        '<div class="bubble">' + html.escape(text) + "</div></div>"
-    )
+    # One message from the candidate, on the right.
+    return '<div class="msg me"><div class="bubble">' + html.escape(text) + "</div></div>"
 
 
-def show_priya_message(text, animate=True):
-    # Show typing dots for a moment before a newly sent message.
-    slot = st.empty()
-    if animate:
-        slot.markdown(
-            priya_html('<span class="typing"><i></i><i></i><i></i></span>'),
-            unsafe_allow_html=True,
-        )
-        time.sleep(1.4)
-    slot.markdown(priya_html(html.escape(text)), unsafe_allow_html=True)
+def show_priya_message(text):
+    st.markdown(priya_html(html.escape(text)), unsafe_allow_html=True)
 
 
 def check_free_minutes():
@@ -320,10 +170,7 @@ def show_minutes():
     minutes = st.session_state.get("minutes_left")
     shown = int(minutes) if isinstance(minutes, (int, float)) else "unknown"
     st.markdown(
-        f"""
-        <div class="minutes"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        Free avatar minutes left this month: <b>{shown}</b></div>
-        """,
+        f'<p class="minutes">Video minutes left this month: <b>{shown}</b></p>',
         unsafe_allow_html=True,
     )
     if isinstance(minutes, (int, float)) and int(minutes) < 2:
@@ -337,8 +184,7 @@ def show_chat():
     # Display chat history in the order it was added.
     for message in st.session_state.chat:
         if message["who"] == "assistant":
-            animate = message.pop("typing_pending", False)
-            show_priya_message(message["text"], animate=animate)
+            show_priya_message(message["text"])
         elif message["who"] == "user":
             st.markdown(user_html(message["text"]), unsafe_allow_html=True)
         else:
@@ -365,7 +211,6 @@ def show_name_screen():
                     f"Nice to meet you, {st.session_state.name}! "
                     "Which role are you applying for?"
                 ),
-                "typing_pending": True,
             }
         )
         st.session_state.step = "role"
@@ -389,7 +234,6 @@ def show_role_screen():
             {
                 "who": "assistant",
                 "text": "Great. Please upload your resume as a PDF.",
-                "typing_pending": True,
             }
         )
         st.session_state.step = "resume"
@@ -431,7 +275,6 @@ def show_resume_screen():
             {
                 "who": "assistant",
                 "text": "How would you like to take the interview?",
-                "typing_pending": True,
             }
         )
         st.session_state.step = "choose"

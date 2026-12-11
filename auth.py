@@ -10,6 +10,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from theme import apply_theme
+
 
 AUTH_DB_PATH = Path(__file__).with_name("users.db")
 PASSWORD_ITERATIONS = 600_000
@@ -89,126 +91,31 @@ def authenticate_user(email, password):
 
 
 def _apply_auth_styles():
-    """Give the account screens the landing page's blue-and-white look."""
-    st.markdown(
-        """
-        <style>
-        [data-testid="stAppViewContainer"] {
-            --text-color: #0f172a;
-            --background-color: #f8fbff;
-            --secondary-background-color: #fff;
-            background: linear-gradient(135deg, #f3f8ff 0%, #fff 58%, #f8fbff 100%);
-            color: #0f172a;
-        }
-        [data-testid="stMainBlockContainer"] {
-            max-width: 1120px;
-            padding-top: 2rem;
-            padding-bottom: 3rem;
-        }
-        [data-testid="stHeader"] { background: transparent; }
-        [data-testid="stMain"] h1,
-        [data-testid="stMain"] label,
-        [data-testid="stMain"] [data-testid="stWidgetLabel"] {
-            color: #0f172a;
-        }
-        [data-testid="stMain"] [data-testid="stCaptionContainer"] {
-            color: #64748b;
-        }
-        [data-testid="stForm"] {
-            padding: 1.6rem;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            background: #fff;
-            box-shadow: 0 18px 48px rgba(15, 23, 42, .08);
-        }
-        [data-testid="stForm"] input {
-            color: #0f172a;
-            background: #fff;
-        }
-        [data-testid="stForm"] button[kind="primary"],
-        button[kind="primary"] {
-            background: #2563eb;
-            border-color: #2563eb;
-        }
-        [data-testid="stMain"] button:not([kind="primary"]) {
-            color: #1e293b;
-            background: #fff;
-            border-color: #e2e8f0;
-        }
-        .auth-brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: #0f172a;
-            font-size: 1.15rem;
-            font-weight: 800;
-        }
-        .auth-brand-mark {
-            display: grid;
-            width: 36px;
-            height: 36px;
-            place-items: center;
-            border-radius: 10px;
-            background: #2563eb;
-            box-shadow: 0 8px 20px rgba(37, 99, 235, .18);
-        }
-        .auth-brand-mark svg { width: 20px; height: 20px; }
-        .auth-panel {
-            min-height: 390px;
-            padding: 2rem;
-            border: 1px solid #dbeafe;
-            border-radius: 20px;
-            background: linear-gradient(145deg, #eff6ff, #fff 72%);
-        }
-        .auth-panel h2 { color: #0f172a; font-size: 1.8rem; }
-        .auth-panel p, .auth-panel li { color: #475569; line-height: 1.7; }
-        .auth-panel ul { padding-left: 1.2rem; }
-        @media (max-width: 700px) {
-            [data-testid="stForm"] { padding: 1rem; }
-            .auth-panel { min-height: auto; padding: 1.5rem; }
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    """Lay out the account screens using the shared theme."""
+    apply_theme("""
+        [data-testid="stMainBlockContainer"] { max-width:980px; padding:2rem 24px 3rem; }
+        [data-testid="stForm"] { padding:24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+        .auth-intro { padding-top:48px; }
+        [data-testid="stMain"] .auth-intro h2 { font-size:34px; line-height:1.2; margin:0 0 16px; }
+        .auth-intro p, .auth-intro li { color:var(--muted) !important; }
+        @media (max-width:700px) { .auth-intro { padding-top:16px; } }
+    """)
 
 
 def _show_auth_intro(is_signup):
-    """Show the account page's brand and matching feature panel."""
-    title = "Create a stronger first impression." if is_signup else "Your next interview starts here."
+    """Show the brand and a short note about what the account is for."""
+    title = "Set up your practice space." if is_signup else "Pick up where you left off."
     detail = (
-        "Create your free account to begin personalized interview practice."
+        "An account takes a minute. Then you can start an interview straight away."
         if is_signup
-        else "Sign in to continue practicing with questions tailored to your role and resume."
+        else "Sign in to practise with questions written for your role and resume."
     )
     st.markdown(
-        """
-        <div class="auth-brand">
-            <span class="auth-brand-mark">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M7.5 7.5h9v9h-9z" stroke="white" stroke-width="1.7"/>
-                    <path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"
-                          stroke="white" stroke-width="1.7" stroke-linecap="round"/>
-                    <circle cx="12" cy="12" r="2" fill="white"/>
-                </svg>
-            </span>
-            AI Interviewer
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        f"""
-        <div class="auth-panel">
-            <h2>{title}</h2>
-            <p>{detail}</p>
-            <ul>
-                <li>Practice with personalized interview questions</li>
-                <li>Choose video or text interview mode</li>
-                <li>Get focused feedback and a clear next step</li>
-            </ul>
-        </div>
-        """,
+        '<a class="wordmark" href="?" target="_self"><i></i>Easyhire</a>'
+        f'<div class="auth-intro"><h2>{title}</h2><p>{detail}</p>'
+        "<ul><li>Questions based on your own resume</li>"
+        "<li>Video or typed answers</li>"
+        "<li>Written feedback on each answer</li></ul></div>",
         unsafe_allow_html=True,
     )
 
@@ -244,7 +151,7 @@ def render_login():
         _show_auth_intro(False)
     with right:
         st.title("Welcome back")
-        st.caption("Sign in to your AI Interviewer account.")
+        st.caption("Sign in to your Easyhire account.")
         with st.form("login_form"):
             email = st.text_input("Email address")
             password = st.text_input(
@@ -264,7 +171,7 @@ def render_login():
                 st.error("The email or password is incorrect.")
         if st.button("Create an account", use_container_width=True):
             _open_view("signup")
-        if st.button("Try Demo", use_container_width=True):
+        if st.button("Try without an account", use_container_width=True):
             _start_demo()
         if st.button("Back to home", key="login_home"):
             st.query_params.clear()
@@ -306,7 +213,7 @@ def render_signup():
                     _enter_interview(account_email)
         if st.button("Already have an account? Log in", use_container_width=True):
             _open_view("login")
-        if st.button("Try Demo", use_container_width=True):
+        if st.button("Try without an account", use_container_width=True):
             _start_demo()
         if st.button("Back to home", key="signup_home"):
             st.query_params.clear()
