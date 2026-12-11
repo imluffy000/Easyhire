@@ -9,6 +9,7 @@ import re
 
 from pydantic import BaseModel
 
+import access
 import llm
 
 MIN_JOB = 80
@@ -102,6 +103,7 @@ def _check(reading):
 
 def analyse(resume, job_description):
     """A full report. Without a job description only the format can be checked."""
+    access.ensure(access.can_access_ats, "the ATS Checker")
     resume = resume[:RESUME_LIMIT]
     job = job_description.strip()[:JOB_LIMIT]
     checks = format_checks(resume)

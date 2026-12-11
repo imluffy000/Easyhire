@@ -6,15 +6,16 @@ import re
 import secrets
 import sqlite3
 from contextlib import closing
-from pathlib import Path
 
 import streamlit as st
+
+import access
+from database import AUTH_DB_PATH
 
 from auth_panel import show_carousel
 from theme import apply_theme, nav_buttons, page_helper
 
 
-AUTH_DB_PATH = Path(__file__).with_name("users.db")
 PASSWORD_ITERATIONS = 600_000
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -258,21 +259,17 @@ def account_name(email):
 def _destination():
     """Back to unfinished work where there is some, otherwise the dashboard."""
     state = st.session_state
-    wanted = state.pop("return_to", None)
+    wanted = access.safe_destination(state.pop("return_to", None))
     if wanted:
         return wanted
     if state.get("step") not in (None, "name"):
         return "interview"
-    last = state.get("last_view")
-    mine = state.get("workspace") or {}
-    if last in ("ats", "builder") and mine.get("resume_text"):
-        return last
     return "dashboard"
 
 
 def _enter_interview(email):
     """Save the authenticated account in this browser session."""
-    st.session_state.authenticated_email = email
+    access.sign_in(email)
     # A guest's interview carries on under the account that was just used.
     st.query_params.from_dict({"view": _destination()})
     st.rerun()

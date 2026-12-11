@@ -6,12 +6,26 @@ import streamlit as st
 
 import guest
 from report_art import journey_svg
+from theme import apply_theme, nav_buttons, page_helper
 
 BENEFITS = (
-    "Take more AI practice interviews.",
-    "Practise for different job roles.",
-    "Get questions and feedback based on your resume.",
+    "Continue practising with AI interviews.",
+    "Check your resume with ATS analysis.",
+    "Build job-specific tailored resumes.",
 )
+
+# What a guest is told when they reach something that needs an account.
+PROMPTS = {
+    "ats": ("analyse", "Unlock your resume's potential",
+            "Create a free account to analyse your resume against your target job description "
+            "and discover areas for improvement."),
+    "builder": ("tailor", "Build a resume tailored to your next role",
+                "Create a free account to generate and customise job-specific resumes."),
+    "interview": ("practise", "Ready for another interview?",
+                  "You've completed your free interview. Create an account to continue practising."),
+}
+GENERAL = ("journey", "Log in to continue",
+           "Create a free account or log in to use your dashboard, resumes and interview history.")
 
 
 def _art():
@@ -43,19 +57,20 @@ def _go(view):
 
 @st.dialog("Create an account to keep practising", on_dismiss=_close)
 def _window(answered, scorecard):
-    title = "One interview down.<br>Keep practising." if answered else "Your free session is over.<br>Try again any time."
     kept = " Your scorecard stays here while this tab stays open." if scorecard else ""
     items = "".join(f'<li><span class="msr" aria-hidden="true">check</span>{text}</li>' for text in BENEFITS)
     st.markdown(
-        f'<div class="convert">{_art()}<p class="label">First free session used</p><h2>{title}</h2>'
-        "<p>You've used your first free interview. Create an Easyhire account to practise again "
-        f"and keep preparing for your next opportunity.{kept}</p><ul>{items}</ul></div>",
+        f'<div class="convert">{_art()}<p class="label">Free interview complete</p>'
+        "<h2>Your next opportunity<br>starts here.</h2>"
+        "<p>You've completed your free AI interview. Create your free Easyhire account to continue "
+        "practising, check your resume against job descriptions and build tailored resumes."
+        f"{kept}</p><ul>{items}</ul></div>",
         unsafe_allow_html=True,
     )
     with st.container(key="convert_actions"):
-        if st.button("Create an account", key="convert_signup", type="primary", use_container_width=True):
+        if st.button("Create free account", key="convert_signup", type="primary", use_container_width=True):
             _go("signup")
-        if st.button("Log in to your account", key="convert_login", use_container_width=True):
+        if st.button("Log in", key="convert_login", use_container_width=True):
             _go("login")
         later = "Not now, view my scorecard" if scorecard else "Not now"
         if st.button(later, key="convert_later", type="tertiary", use_container_width=True):
@@ -68,21 +83,42 @@ def show_window(answered=1, scorecard=False):
         _window(answered, scorecard)
 
 
+def show_auth_required(feature, page=True):
+    """Tell a guest that `feature` needs an account. Nothing behind it has been started.
+
+    `page` is true when this is the whole page (the person followed a link or typed an
+    address) and false when it sits inside the interview screen.
+    """
+    from feature_art import art
+    from shell import HEADER_CSS, PUBLIC_CSS, public_header
+
+    scene, title, text = PROMPTS.get(feature, GENERAL)
+    if feature == "interview" and guest.status() == guest.IN_PROGRESS:
+        text = ("Your free interview is already under way, or was interrupted before it finished. "
+                "Create an account to start another and keep practising.")
+    scorecard = st.session_state.get("step") == "scorecard" and st.session_state.get("result")
+    leave = (
+        '<a class="plain" href="?view=interview&amp;demo=1" target="_self">View my scorecard</a>' if scorecard
+        else '<a class="plain" href="?" target="_self">Return to homepage</a>'
+    )
+    if page:
+        apply_theme(HEADER_CSS + PUBLIC_CSS + STYLES, page="auth-required")
+        st.markdown(public_header(), unsafe_allow_html=True)
+    st.markdown(
+        f'<section class="authreq" aria-labelledby="authreq-title">{art(scene)}'
+        f'<h1 id="authreq-title">{title}</h1><p>{text}</p>'
+        '<div class="authreq-actions"><a class="go" href="?view=signup" target="_self">Create free account</a>'
+        f'<a class="alt" href="?view=login" target="_self">Log in</a>{leave}</div></section>',
+        unsafe_allow_html=True,
+    )
+    if page:
+        nav_buttons()
+        page_helper()
+
+
 def show_gate():
     """What a guest sees instead of starting a second interview."""
-    if not st.session_state.get("gate_offered"):
-        st.session_state.gate_offered = True
-        open_window()
-    with st.container(key="gate"):
-        st.markdown(
-            f'<div class="gate">{_art()}<h1>Your free interview has been used</h1>'
-            "<p>Create an account or log in to practise again.</p></div>",
-            unsafe_allow_html=True,
-        )
-        st.button("Create an account to practise again", type="primary", on_click=open_window, key="gate_open")
-        if st.button("Return home", key="gate_home"):
-            st.query_params.clear()
-            st.rerun()
+    show_auth_required("interview", page=False)
     show_window()
 
 
@@ -110,11 +146,16 @@ span.msr { font-family:"Material Symbols Rounded" !important; font-weight:400; l
 .st-key-convert_actions button[kind="primary"] p::after { content:" \\2192"; display:inline-block; margin-left:6px; transition:transform .2s; }
 .st-key-convert_actions button[kind="primary"]:hover p::after { transform:translateX(4px); }
 [data-testid="stDialog"] .st-key-convert_actions button[kind="tertiary"] { min-height:44px; border:0; background:transparent; color:#64748b; }
-.gate { text-align:center; }
-.st-key-gate { max-width:560px; margin:24px auto 0; align-items:center; text-align:center; gap:12px; }
-.gate .convert-art { width:240px; }
-.st-key-gate [data-testid="stElementContainer"]:has(.gate), .st-key-gate [data-testid="stElementContainer"]:has(.gate) * { width:100%; }
-.st-key-gate .convert-art { width:240px !important; }
-[data-testid="stMain"] .gate h1 { margin:24px 0 12px; padding:0 !important; font-size:28px; line-height:1.35; }
-[data-testid="stMain"] .gate p { margin:0 0 16px; color:#64748b; }
+.authreq { display:flex; flex-direction:column; align-items:center; max-width:560px; margin:clamp(16px,4vw,40px) auto 0; text-align:center; }
+.authreq img { display:block; width:min(300px,70vw); height:auto; margin:0 auto 8px; }
+[data-testid="stMain"] .authreq h1 { margin:8px 0 10px; padding:0; font-size:clamp(25px,4.4vw,32px); line-height:1.25; text-wrap:balance; }
+[data-testid="stMain"] .authreq p { margin:0 0 22px; color:#52607a; max-width:34em; }
+.authreq-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:100%; }
+.authreq-actions a { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border-radius:8px; border:1px solid #d5dce6; color:#0f172a !important; font-weight:600; text-decoration:none; }
+.authreq-actions a:hover { border-color:#1d4ed8; color:#1d4ed8 !important; }
+.authreq-actions a.go { background:#1d4ed8; border-color:#1d4ed8; color:#fff !important; }
+.authreq-actions a.go:hover { background:#1e3a8a; color:#fff !important; }
+.authreq-actions a.plain { border-color:transparent; color:#52607a !important; }
+@media (max-width:520px) { .authreq-actions a { flex:1 1 100%; } }
+@media (orientation:landscape) and (max-height:500px) { .authreq img { width:150px; } }
 """

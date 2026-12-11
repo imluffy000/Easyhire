@@ -5,6 +5,7 @@ import re
 
 from pydantic import BaseModel
 
+import access
 import llm
 
 # Scoring dimensions and the most each can give. They add up to 100.
@@ -100,6 +101,7 @@ def _tidy(values, limit=4):
 
 def evaluate(interview, answers, mode, resume_text, duration_seconds=None):
     """The whole scorecard. `answers` maps question id to the record of what was said."""
+    access.ensure(lambda: access.can_score_interview(interview.get("interview_id")), "interview scoring")
     questions = interview["questions"]
     statuses = {
         q["question_id"]: status_before_review(answers.get(q["question_id"], {}), mode) for q in questions

@@ -70,6 +70,18 @@ def interview():
         return questions.generate("AI Engineer", "resume")
 
 
+
+def setUpModule():
+    # These tests are about the engine, so they run as a signed-in user.
+    global _signed_in
+    _signed_in = mock.patch("access.is_authenticated", return_value=True)
+    _signed_in.start()
+
+
+def tearDownModule():
+    _signed_in.stop()
+
+
 class Generation(unittest.TestCase):
     def test_every_role_is_sent_and_five_questions_come_back(self):
         for role in ROLES:

@@ -12,7 +12,8 @@ A Streamlit app for preparing a job application: check a resume against a job de
 - Video interviews run in a separate full screen window that records tab and window switching and ends on the third warning
 - Practice review with a score per answer, resume fit, skills the resume does not show and a project brief; it can be printed or saved as PDF
 - Sign-up and login stored in a local SQLite database
-- One free interview for guests, then an invitation to create an account. The record is kept in the same database against a random cookie, so clearing cookies or using another browser starts again
+- Guests get one free interview and nothing else: the ATS Checker, Resume Builder and dashboard need an account. After the interview the scorecard stays viewable and an invitation to sign up appears
+- Free-interview state is kept on the server (see Access control below)
 
 ## Setup
 
@@ -49,7 +50,9 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `interview_ui.py` | Interview layout, progress bar and styles |
 | `upload_modal.py` | Resume upload window |
 | `report.py`, `report_art.py` | The practice review after an interview and its drawings |
-| `guest.py` | The guest's free interview, checked on the server |
+| `access.py` | All permission checks, route guard and safe sign-in redirects |
+| `database.py` | Path of the SQLite file shared by `auth.py` and `guest.py` |
+| `guest.py` | The guest's free interview entitlement, checked on the server |
 | `conversion.py` | Account invitation shown to guests |
 | `auth_panel.py` | Illustration carousel on the account screens |
 | `auth_art.py`, `interview_art.py`, `resume_character.py` | Draw the animated characters; run one to rewrite its SVGs |
@@ -77,6 +80,16 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 - Video interviews last up to 5 minutes. Your Beyond Presence plan may cap sessions shorter than that.
 - Accounts are kept in `users.db` on the server's disk, so they can be lost on hosts with temporary storage.
 - `PRD.md` differs from the code in places. For example, it specifies no login and a dark theme.
+
+## Access control
+
+Three user states: a new guest, a guest whose free interview is used, and a signed-in user. `access.py` holds every check (`is_authenticated`, `can_start_interview`, `can_access_ats`, `can_access_resume_builder`, `can_access_dashboard`, `require_authentication`). They read server-side session state only, never a URL parameter.
+
+- Protected routes (`ats`, `builder`, `dashboard`, `resumes`, `history`, `settings` and their aliases) are guarded in `app.py` before any feature code runs, so a guest sees a sign-in prompt and nothing is loaded or sent to Groq.
+- `ats.analyse`, `builder.tailor`, `builder.to_docx/to_pdf`, `questions.generate` and `evaluation.evaluate` also refuse unauthorised callers.
+- The free interview moves AVAILABLE, IN_PROGRESS, CONSUMED in the `guest_sessions` table. It is reserved in one atomic transaction when the interview actually starts; setup, role, upload and mode changes do not use it. Two tabs cannot both reserve it.
+- Logging out keeps the entitlement, so it does not grant another free interview.
+- Limits: the entitlement follows a first-party cookie, so a guest who clears cookies or switches browser or device gets another free interview. Fingerprinting is deliberately not used. Refreshing mid-interview does not resume it (answers are not stored on the server); the attempt stays used.
 
 ## Privacy
 

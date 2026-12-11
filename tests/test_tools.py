@@ -26,6 +26,18 @@ def reading(*items):
     )
 
 
+
+def setUpModule():
+    # These tests are about the engine, so they run as a signed-in user.
+    global _signed_in
+    _signed_in = mock.patch("access.is_authenticated", return_value=True)
+    _signed_in.start()
+
+
+def tearDownModule():
+    _signed_in.stop()
+
+
 class AtsTests(unittest.TestCase):
     def test_invented_evidence_is_not_accepted(self):
         items = ats.verify(reading(("Kubernetes", "required", "ran Kubernetes clusters"),

@@ -4,6 +4,8 @@ import html
 
 import streamlit as st
 
+import access
+
 from theme import apply_theme, nav_buttons, page_helper
 
 FEATURES = (("ats", "ATS Checker"), ("builder", "Resume Builder"), ("interview", "AI Interview"))
@@ -32,12 +34,15 @@ def _link(route, label, current, css="", icon=""):
 
 
 def public_header(current=""):
-    links = "".join(_link(route, label, current) for route, label in FEATURES)
-    signed_in = st.session_state.get("authenticated_email")
+    signed_in = access.is_authenticated()
+    # A guest is shown only what a guest can use. The tools are described on the homepage.
+    links = "".join(
+        _link(route, label, current) for route, label in (FEATURES if signed_in else (("interview", "Free AI Interview"),))
+    )
     account = (
         _link("dashboard", "Dashboard", current, "start") if signed_in
         else '<a class="plain" href="?view=login" target="_self">Log in</a>'
-             '<a class="start" href="?view=signup" target="_self">Get started</a>'
+             '<a class="start" href="?view=signup" target="_self">Create account</a>'
     )
     return (
         '<header class="site"><a class="wordmark" href="?" target="_self"><i></i>Easyhire</a>'

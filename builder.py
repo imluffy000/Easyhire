@@ -11,6 +11,7 @@ from xml.sax.saxutils import escape
 
 from pydantic import BaseModel
 
+import access
 import llm
 
 
@@ -155,6 +156,7 @@ def _check(reply, source):
 
 
 def tailor(resume, job_description, analysis=None):
+    access.ensure(access.can_access_resume_builder, "the Resume Builder")
     missing = [r["name"] for r in (analysis or {}).get("requirements", []) if not r["matched"]]
     user = json.dumps({"job_description": job_description[:6000], "not_shown_by_resume": missing, "resume": resume[:12000]})
     reply = llm.ask(SYSTEM, user, Tailored, check=lambda r: _check(r, resume), temperature=0.2, max_tokens=6000)
@@ -184,6 +186,7 @@ def parse(draft):
 
 
 def to_docx(draft):
+    access.ensure(access.can_access_resume_builder, "resume downloads")
     from docx import Document
     from docx.shared import Inches, Pt
 
@@ -204,6 +207,7 @@ def to_docx(draft):
 
 
 def to_pdf(draft):
+    access.ensure(access.can_access_resume_builder, "resume downloads")
     from reportlab.lib.colors import HexColor
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle

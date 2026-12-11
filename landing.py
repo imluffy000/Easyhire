@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+import access
+
 from feature_art import art
 from shell import HEADER_CSS, href, public_header
 from theme import apply_theme, nav_buttons, page_helper
@@ -61,7 +63,8 @@ def landing_html():
         f'<a class="btn quiet" href="{href(route)}" target="_self">{action}</a></article>'
         for number, verb, name, scene, route, action, text in FEATURES
     )
-    start = "dashboard" if st.session_state.get("authenticated_email") else "signup"
+    # A guest goes straight to the free interview, or is asked to sign in if it has been used.
+    start = "dashboard" if access.is_authenticated() else "interview"
     return (
         f'<div class="lp">{public_header()}<section class="hero"><div>'
         "<h1>Get ready for the job you want.</h1>"

@@ -8,6 +8,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
+import access
 import conversion
 import guest
 import questions
@@ -37,23 +38,23 @@ secure_interview = components.declare_component(
 )
 
 
-PUBLIC_PAGES = {"ats": show_ats, "builder": show_builder}
-ACCOUNT_PAGES = {"dashboard": show_dashboard, "resumes": show_resumes, "history": show_history, "settings": show_settings}
+# Pages that need an account. Each is checked on the server before anything in it runs.
+PAGES = {
+    "ats": show_ats, "builder": show_builder, "dashboard": show_dashboard,
+    "resumes": show_resumes, "history": show_history, "settings": show_settings,
+}
 
-view = st.query_params.get("view")
-if view in ("interview", "ats", "builder"):
-    # Remembered so that logging in comes back to the same piece of work.
-    st.session_state.last_view = view
-if view in PUBLIC_PAGES:
-    PUBLIC_PAGES[view]()
+view = access.canonical(st.query_params.get("view"))
+if view in PAGES:
+    # Not signed in: show the sign-in prompt and stop. The page's own code never starts.
+    if not access.PROTECTED[view]():
+        access.require_authentication(view)
+    PAGES[view]()
     st.stop()
-if view in ACCOUNT_PAGES:
-    if st.session_state.get("authenticated_email"):
-        ACCOUNT_PAGES[view]()
-    else:
-        st.session_state.return_to = view
-        render_login()
-    st.stop()
+if view in ("login", "signup") and access.is_authenticated():
+    # Already signed in: logging in again would only mix two people's data.
+    workspace.go("dashboard")
+    st.rerun()
 if view == "login":
     render_login()
     st.stop()
@@ -65,13 +66,8 @@ if view != "interview":
     st.session_state.pop("gate_offered", None)
     render_landing()
     st.stop()
-if (
-    st.query_params.get("demo") != "1"
-    and not st.session_state.get("authenticated_email")
-):
-    st.session_state.return_to = "interview"
-    render_login()
-    st.stop()
+# The interview is open to a guest only while the free attempt is unused; every step
+# below asks guest.py on the server, whatever the address says.
 
 def apply_dashboard_styles():
     step = st.session_state.get("step", "name")
@@ -137,7 +133,8 @@ def show_topbar():
                 width="stretch",
             )
             # A signed-in person has no name question to go back to.
-            if step in PREVIOUS_STEP and not (step == "role" and account_name(account_email)):
+            started = not account_email and step in ("video", "text", "scoring")
+            if step in PREVIOUS_STEP and not started and not (step == "role" and account_name(account_email)):
                 st.button("Back", key="topbar_back", icon=":material/arrow_back:", type="tertiary", on_click=go_back)
             home = "Dashboard" if account_email else "Home"
             st.button(home, key="topbar_home", icon=":material/home:", type="tertiary",
@@ -148,11 +145,8 @@ def show_topbar():
                 width="content",
             )
             if account_email and st.button("Log out", key="topbar_logout", icon=":material/logout:", type="tertiary"):
-                clear_session()
-                workspace.clear()
-                st.session_state.pop("authenticated_email", None)
-                st.query_params.clear()
-                st.query_params["view"] = "login"
+                access.logout()
+                st.query_params.from_dict({"view": "login"})
                 st.rerun()
         st.markdown(stepper_html(current), unsafe_allow_html=True)
 
@@ -356,7 +350,9 @@ def show_choose_screen():
         mode_card("keyboard", "Text interview", "Type your answers at your own pace.",
                   [f"{count} questions", "No time limit", "No microphone needed"])
         text_clicked = st.button("Start text interview", use_container_width=True)
-    if (video_clicked and not guest.may_start_video()) or (text_clicked and not guest.may_score()):
+    # The free attempt is taken here, in one step, and only when an interview really starts.
+    interview_id = st.session_state.interview["interview_id"]
+    if (video_clicked or text_clicked) and not guest.reserve(interview_id):
         conversion.open_window()
         conversion.show_window()
         return
@@ -369,6 +365,8 @@ def show_choose_screen():
                     [q["question_text"] for q in st.session_state.interview["questions"]],
                 )
         except Exception as error:
+            # It never started, so the attempt goes back.
+            guest.release(interview_id)
             st.error(str(error))
             return
         st.session_state.agent_id = agent_id
@@ -398,9 +396,10 @@ def show_video_screen():
         st.session_state.violations = state.get("violations", [])
     ended = bool(state and state.get("ended"))
     if state and state.get("started"):
-        guest.call_started()
+        interview_id = st.session_state.interview["interview_id"]
+        guest.call_started(interview_id)
         if ended:
-            guest.call_ended()
+            guest.call_ended(interview_id)
     # Only what the secure window actually reports is shown here.
     label = "Ended" if ended else "In progress" if state and state.get("started") else "Not started"
     minutes = st.session_state.get("minutes_left")
@@ -529,13 +528,13 @@ def use_text_mode():
 
 def show_scoring_screen():
     # Fetch a video transcript when needed, then score both modes.
-    if not guest.may_score():
+    interview = st.session_state.interview
+    if not guest.may_score(interview["interview_id"]):
         st.info("Your free interview has already been scored. Create an account to practise again.")
         if st.button("Create an account to practise again", type="primary"):
             conversion.open_window()
         conversion.show_window()
         return
-    interview = st.session_state.interview
     mode = st.session_state.mode
     banner = st.empty()
     if mode == "video" and "answers" not in interview:
@@ -585,9 +584,11 @@ def show_scoring_screen():
     result["asked_count"] = interview.get("asked_count") if mode == "video" else None
     st.session_state.result = result
     record_interview()
-    # A microphone failure must not use up the free interview.
     if not any(item["status"] == "transcription_failed" for item in result["answers"]) or result["answered"]:
-        guest.complete()
+        guest.complete(interview["interview_id"])
+    else:
+        # A microphone failure must not use up the free interview.
+        guest.release(interview["interview_id"])
     st.session_state.step = "scorecard"
     st.rerun()
 
@@ -623,12 +624,13 @@ def record_interview():
 
 def show_results():
     # The scorecard first; the account window only ever sits on top of it.
-    extras = [("Improve my resume", improve_resume)]
+    # The resume tools need an account, so a guest is offered them only through the account window.
+    extras = []
     if not guest.is_guest():
-        extras.append(("Return to dashboard", lambda: workspace.go("dashboard")))
+        extras = [("Improve my resume", improve_resume), ("Return to dashboard", lambda: workspace.go("dashboard"))]
     if guest.is_guest() and guest.completed():
         conversion.offer_once()
-        answered = show_report("Create an account to practise again", conversion.open_window, extras)
+        answered = show_report("Practise again", conversion.open_window, extras)
     else:
         answered = show_report("Practise again", confirm_restart, extras)
     conversion.show_window(answered=answered, scorecard=True)

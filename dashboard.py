@@ -7,6 +7,8 @@ import html
 
 import streamlit as st
 
+import access
+
 import builder
 import shell
 import workspace
@@ -83,9 +85,9 @@ def show_dashboard():
     )
     _heading("Tools")
     tools = (
-        ("analyse", "ATS Checker", "Compare your resume with a job description.", "ats"),
-        ("tailor", "Resume Builder", "Tailor, edit and download your resume.", "builder"),
-        ("practise", "AI Interview", "Practise by voice or text and get feedback.", "interview"),
+        ("practise", "AI Interview", "Practise role-specific interviews and receive detailed feedback.", "interview"),
+        ("analyse", "ATS Checker", "Analyse resume compatibility against a target job description.", "ats"),
+        ("tailor", "Resume Builder", "Generate, customise and download job-specific resumes.", "builder"),
     )
     st.markdown('<div class="tools">' + "".join(
         f'<a class="tool" href="{shell.href(r)}" target="_self">{art(s)}<b>{name}</b><span>{about}</span></a>'
@@ -161,9 +163,7 @@ def _forget():
 
 
 def _log_out():
-    for key in list(st.session_state.keys()):
-        if key != "guest_token":
-            del st.session_state[key]
+    access.logout()
     st.query_params.from_dict({"view": "login"})
 
 

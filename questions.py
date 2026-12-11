@@ -7,6 +7,7 @@ import uuid
 
 from pydantic import BaseModel
 
+import access
 import llm
 from utils import clean_one_line
 
@@ -102,6 +103,7 @@ def check(reply, previous=()):
 
 def generate(role, resume_text, previous=(), pick=random.choice, job_description=""):
     """A new interview: its id, the candidate as the resume describes them, and five questions."""
+    access.ensure(access.can_start_interview, "another AI interview")
     role = clean_one_line(role, 60)
     previous = [clean_one_line(text, 400) for text in previous][-15:]
     context = {"job_description": job_description[:4000]} if job_description.strip() else {}
