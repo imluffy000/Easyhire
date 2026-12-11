@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin:0; font-family:Arial,sans-serif; color:#0f172a; }
+  button { width:100%; min-height:46px; border:0; border-radius:10px; background:#2563eb; color:#fff; font-weight:700; font-size:14px; cursor:pointer; }
+  button:disabled { background:#94a3b8; cursor:default; }
+  p { margin:8px 0 0; font-size:13px; color:#64748b; }
+</style>
+</head>
+<body>
+<button id="open">Open secure interview window</button>
+<p id="status"></p>
+<script>
+  // Streamlit component: opens secure.html and passes its reports back to Python.
+  const button = document.getElementById("open");
+  const status = document.getElementById("status");
+  let agentId = "", popup = null, watcher = null;
+  let state = { started: false, ended: false, violations: [] };
+
+  const send = (type, data) =>
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+  const report = () => send("streamlit:setComponentValue", { value: state, dataType: "json" });
+
+  function finish() {
+    clearInterval(watcher);
+    button.disabled = state.started;
+    // Closing the window before the call began is not an interview.
+    if (!state.started || state.ended) return;
+    state.ended = true;
+    report();
+  }
+
+  button.addEventListener("click", () => {
+    if (popup && !popup.closed) { popup.focus(); return; }
+    popup = window.open("secure.html#" + encodeURIComponent(agentId), "_blank",
+                        "popup,width=" + screen.availWidth + ",height=" + screen.availHeight);
+    if (!popup) {
+      status.textContent = "Your browser blocked the window. Allow pop-ups for this site and try again.";
+      return;
+    }
+    status.textContent = "The interview is running in the secure window. Keep this tab open.";
+    clearInterval(watcher);
+    watcher = setInterval(() => { if (popup.closed) finish(); }, 1000);
+  });
+
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "streamlit:render") {
+      agentId = event.data.args.agent_id;
+      return;
+    }
+    if (event.source !== popup || event.origin !== location.origin) return;
+    if (event.data.kind === "started") { state.started = true; report(); }
+    if (event.data.kind === "violation") { state.violations.push(event.data.text); report(); }
+    if (event.data.kind === "ended") finish();
+  });
+
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: 90 });
+</script>
+</body>
+</html>

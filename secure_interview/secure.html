@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Secure interview</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; background:#0f172a; color:#fff; font-family:Arial,sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; font-size:14px; }
+  button { min-height:40px; padding:0 18px; border:0; border-radius:9px; background:#2563eb; color:#fff; font-weight:700; cursor:pointer; }
+  main { flex:1; position:relative; }
+  iframe { width:100%; height:100%; border:0; }
+  .panel { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; background:#0f172a; line-height:1.7; }
+  .panel[hidden] { display:none; }
+  #warning { background:rgba(127,29,29,.96); z-index:2; }
+</style>
+</head>
+<body>
+<header><span id="count">Secure interview</span><button id="finish">Finish interview</button></header>
+<main id="stage">
+  <div class="panel" id="intro">
+    <h2>Before you begin</h2>
+    <p>The interview runs in full screen. Switching tabs or apps, or leaving full screen,<br>
+       is recorded and shown on your scorecard. The third time ends the interview.</p>
+    <button id="begin">Enter full screen and begin</button>
+  </div>
+  <div class="panel" id="warning" hidden>
+    <h2 id="warningText"></h2>
+    <button id="resume">Return to full screen</button>
+  </div>
+</main>
+<script>
+  const LIMIT = 3;
+  const agentId = decodeURIComponent(location.hash.slice(1));
+  const el = (id) => document.getElementById(id);
+  let call = null, startedAt = 0, lastViolation = 0, count = 0, over = false;
+
+  const tell = (kind, text) => {
+    if (window.opener && !window.opener.closed) window.opener.postMessage({ kind, text }, location.origin);
+  };
+  const fullScreen = () => document.documentElement.requestFullscreen().catch(() => {});
+
+  function end(message) {
+    if (over) return;
+    over = true;
+    if (call) call.remove();           // removing the frame hangs up the call
+    tell("ended");
+    el("warning").hidden = true;
+    el("intro").hidden = false;
+    el("intro").textContent = message;
+    el("finish").hidden = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+
+  function violation(text) {
+    // One action often fires several events, so count them once.
+    if (!call || over || Date.now() - lastViolation < 2000) return;
+    lastViolation = Date.now();
+    count += 1;
+    const entry = new Date().toLocaleTimeString() + " - " + text;
+    tell("violation", entry);
+    el("count").textContent = "Warnings: " + count + " of " + LIMIT;
+    if (count >= LIMIT) { end("The interview was ended after " + LIMIT + " warnings. Return to the app tab."); return; }
+    el("warningText").textContent = text + ". Warning " + count + " of " + LIMIT + ".";
+    el("warning").hidden = false;
+  }
+
+  el("begin").addEventListener("click", async () => {
+    if (!/^[\w-]+$/.test(agentId)) { el("intro").textContent = "This interview link is not valid."; return; }
+    await fullScreen();
+    call = document.createElement("iframe");
+    call.allow = "camera; microphone";
+    call.src = "https://bey.chat/" + agentId;
+    el("stage").appendChild(call);
+    el("intro").hidden = true;
+    startedAt = Date.now();
+    tell("started");
+  });
+  el("resume").addEventListener("click", () => { el("warning").hidden = true; fullScreen(); });
+  el("finish").addEventListener("click", () => { end("Finished. You can close this window."); window.close(); });
+
+  document.addEventListener("visibilitychange", () => { if (document.hidden) violation("You left the interview tab"); });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) violation("You left full screen"); });
+  window.addEventListener("blur", () => setTimeout(() => {
+    // Clicking into the video also blurs this window, but keeps focus in the page.
+    // The first seconds are skipped so the microphone prompt is not counted.
+    if (!document.hasFocus() && Date.now() - startedAt > 8000) violation("You switched to another window");
+  }, 200));
+  window.addEventListener("pagehide", () => tell("ended"));
+  // End the call if the app tab is closed or has moved on to scoring.
+  setInterval(() => { if (call && (!window.opener || window.opener.closed)) end("The app tab was closed. The interview has ended."); }, 1000);
+</script>
+</body>
+</html>

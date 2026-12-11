@@ -6,6 +6,7 @@ A Streamlit app for practising job interviews. You enter your name and target ro
 
 - Three interview questions generated from your role and resume (Groq, `openai/gpt-oss-120b`)
 - Text mode, or a video interviewer powered by Beyond Presence
+- Video interviews run in a separate full screen window that records tab and window switching and ends on the third warning
 - Scorecard with a score per answer, resume fit, missing skills and a suggested project
 - Sign-up and login stored in a local SQLite database, plus a guest demo
 
@@ -36,6 +37,7 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `landing.py` | Landing page |
 | `auth.py` | Accounts, login and sign-up |
 | `ai_helpers.py` | Groq question generation and scoring |
+| `secure_interview/` | Monitored interview window |
 | `avatar.py` | Beyond Presence agent and transcript calls |
 | `utils.py` | API keys, resume parsing and text cleanup |
 | `PRD.md` | Original version 1 specification |
@@ -43,6 +45,7 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 ## Known limitations
 
 - **Video mode does not ask the generated questions.** `create_interviewer` in `avatar.py` uses two fixed demo questions, while scoring compares the transcript against the three generated ones. Video scores are therefore unreliable. Text mode is not affected.
+- The secure window deters cheating but cannot prevent it. It cannot see a second device, notes or another person, and its checks run in the browser, so a technical user can bypass them.
 - The second fixed question says the resume has three projects, whatever the resume contains.
 - Accounts are kept in `users.db` on the server's disk, so they can be lost on hosts with temporary storage.
 - `PRD.md` differs from the code in places. For example, it specifies no login and a dark theme.

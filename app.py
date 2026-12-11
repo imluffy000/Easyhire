@@ -2,6 +2,7 @@
 
 import html
 import time
+from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -15,6 +16,11 @@ from landing import render_landing
 st.set_page_config(
     page_title="AI Interviewer",
     layout="centered",
+)
+
+# The secure interview window lives in the secure_interview folder.
+secure_interview = components.declare_component(
+    "secure_interview", path=str(Path(__file__).with_name("secure_interview"))
 )
 
 
@@ -488,26 +494,24 @@ def show_choose_screen():
 
 
 def show_video_screen():
-    # Embed the selected interviewer and offer a direct link.
+    # Run the interview in a separate monitored window, then move on to scoring.
     st.title(f"Your interview, {st.session_state.name}")
     st.write(
-        "Allow your microphone when your browser asks. "
-        "The interviewer will greet you and ask 2 short questions, one at a time. "
-        "Speak your answer, then wait for the next question. "
-        "The interview lasts about two minutes and ends by itself after at most 3 minutes."
+        "The interview opens in a secure full screen window. Say hello after the greeting, "
+        "then speak your answers. It ends by itself after at most 3 minutes. "
+        "Switching tabs or apps is recorded, and the third time ends the interview."
     )
     agent_id = st.session_state.agent_id
-    html = (
-        f'<iframe src="https://bey.chat/{agent_id}" '
-        'allow="camera; microphone; fullscreen" allowfullscreen '
-        'style="width:100%; height:600px; border:none; border-radius:12px;"></iframe>'
-    )
-    components.html(html, height=620)
-    st.link_button(
-        "Video not showing? Open it in a new tab",
-        f"https://bey.chat/{agent_id}",
-    )
-    if st.button("I finished the interview", type="primary"):
+    slot = st.empty()
+    with slot:
+        state = secure_interview(agent_id=agent_id, key=f"secure_{agent_id}", default=None)
+    if state:
+        st.session_state.violations = state.get("violations", [])
+    ended = bool(state and state.get("ended"))
+    if st.button("I finished the interview", type="primary") or ended:
+        # Removing the component now makes the secure window hang up before scoring.
+        slot.empty()
+        time.sleep(1.5)
         st.session_state.step = "scoring"
         st.rerun()
 
@@ -608,6 +612,15 @@ def show_scorecard_screen():
         st.metric("Interview score", f"{result['interview_score']} / 100")
     with right:
         st.metric("Resume fit for this role", f"{result['resume_fit_percent']}%")
+    if st.session_state.mode == "video":
+        st.subheader("Interview integrity")
+        violations = st.session_state.get("violations", [])
+        if violations:
+            st.warning(f"{len(violations)} warning(s) recorded during the interview.")
+            for entry in violations:
+                st.write(f"- {entry}")
+        else:
+            st.write("No tab or window switching was recorded.")
     st.subheader("How you did, question by question")
     for index, answer in enumerate(result["answers"]):
         title = f"Q{index + 1}: {answer['question']}  ·  {answer['score']}/10"
