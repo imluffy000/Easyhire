@@ -75,7 +75,11 @@ def apply_dashboard_styles():
         [data-testid="stMain"] .st-key-topnav button p { font-size:14px; font-weight:500; }
         [data-testid="stMain"] .st-key-topnav button:hover { background:var(--blue-tint); color:var(--blue-dark); }
         .st-key-topnav { gap:4px; }
-        .account { display:inline-block; margin-left:16px; line-height:40px; }
+        /* Give the text labels the same 40px box as the buttons, so all sit on one line. */
+        .st-key-topnav [data-testid="stElementContainer"]:has(.account), .st-key-topnav [data-testid="stElementContainer"]:has(.wordmark) { height:40px; }
+        .st-key-topnav p { margin:0; }
+        .st-key-topnav .wordmark, .st-key-topnav .account { display:flex; align-items:center; height:40px; line-height:1; }
+        .account { margin-left:16px; }
         .st-key-topnav [data-testid="stMarkdownContainer"] { margin-bottom:0; }
         .account { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
         ol.steps { display:flex !important; flex-direction:row !important; gap:8px; width:100%; list-style:none; margin:16px 0 0; padding:0; }
