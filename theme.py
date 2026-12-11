@@ -48,7 +48,7 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
 /* Streamlit greys out the previous screen while the next one loads. Hide it instead,
    after a short delay so quick updates do not flicker. */
 [data-stale="true"] { visibility:hidden !important; transition:visibility 0s linear .15s !important; }
-.wordmark { display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
+.wordmark { white-space:nowrap; display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
 .wordmark i { display:inline-block; width:14px; height:14px; background:var(--blue); border-radius:3px; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 """
@@ -77,7 +77,9 @@ if (!page.getElementById("easyhire-helper")) {
       if (document.activeElement !== document.body) return;
       const fields = document.querySelectorAll(
         '[data-testid="stChatInput"] textarea, [data-testid="stForm"] input, [data-testid="stTextArea"] textarea');
-      const next = [...fields].find((el) => live(el) && !el.value);
+      // On touch screens, opening the keyboard by itself would push a form out of view.
+      const touch = window.matchMedia('(pointer: coarse)').matches;
+      const next = [...fields].find((el) => live(el) && !el.value && !(touch && el.closest('[data-testid="stForm"]')));
       if (next) next.focus({ preventScroll: true });
     };
     setInterval(tidy, 250);

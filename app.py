@@ -65,7 +65,12 @@ def apply_dashboard_styles():
             .st-key-stage { padding-top:0; --below-chat:560px; }
             .st-key-cardhead { padding:10px 0 8px; }
             .st-key-topnav { flex-wrap:nowrap !important; gap:6px; }
-            [data-testid="stMain"] h1 { font-size:22px; }
+            [data-testid="stMain"] h1 { font-size:18px; line-height:1.4; margin-bottom:6px; }
+            .st-key-topnav [data-testid="stElementContainer"]:has(.account) { display:none; }
+            .st-key-stage [data-testid="stVerticalBlock"] { gap:8px; }
+            [data-testid="stMain"] [data-testid="stTextArea"] textarea { height:52px !important; min-height:52px; }
+            [data-testid="stMain"] [data-testid="stTextArea"] [data-baseweb="textarea"] { height:auto !important; }
+            .st-key-stage p { font-size:14px; }
             [data-testid="stFileUploader"] section { padding:8px; }
             [data-testid="stFileUploaderDropzoneInstructions"] { display:none; }
             [data-testid="stMain"] [data-testid="stTabs"] button { padding:0 2px; }

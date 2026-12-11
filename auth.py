@@ -100,7 +100,19 @@ def _apply_auth_styles():
         .auth-intro p { color:var(--muted) !important; margin:0; }
         .auth-intro .art-img { max-width:300px; max-height:36vh; margin-top:clamp(8px,2vh,24px); }
         [data-testid="stMain"] h1 { font-size:clamp(24px,3.6vh,30px); }
-        @media (max-width:640px) { .auth-intro h2, .auth-intro p, .auth-intro .art-img { display:none; } }
+        @media (max-width:640px) {
+            [data-testid="stMainBlockContainer"] { min-height:0; justify-content:flex-start; padding:16px 20px; }
+            [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] { gap:8px; }
+            [data-testid="stMainBlockContainer"] [data-testid="stHorizontalBlock"] { gap:8px; }
+            [data-testid="stForm"] [data-testid="stVerticalBlock"] { gap:6px; }
+            [data-testid="stForm"] [data-testid="stWidgetLabel"] { min-height:0; margin-bottom:2px; }
+            [data-testid="stForm"] [data-testid="stWidgetLabel"] p { font-size:14px; }
+            [data-testid="stMain"] h1 { font-size:22px; }
+            [data-testid="stCaptionContainer"] { margin:6px 0 4px; }
+            [data-testid="stMain"] button { min-height:42px; }
+            .auth-intro, [data-testid="stElementContainer"]:has(style) { display:none; }
+            .wordmark { margin-bottom:4px; }
+        }
     """)
 
 
