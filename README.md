@@ -1,0 +1,52 @@
+# Easyhire: AI Interviewer
+
+A Streamlit app for practising job interviews. You enter your name and target role, upload a PDF resume, answer questions by video or text, and get a scorecard.
+
+## Features
+
+- Three interview questions generated from your role and resume (Groq, `openai/gpt-oss-120b`)
+- Text mode, or a video interviewer powered by Beyond Presence
+- Scorecard with a score per answer, resume fit, missing skills and a suggested project
+- Sign-up and login stored in a local SQLite database, plus a guest demo
+
+## Setup
+
+Requires Python 3.10 or newer.
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+streamlit run app.py
+```
+
+Add your keys to `.env` before starting the app:
+
+| Key | Used for | Where to get it |
+|---|---|---|
+| `GROQ_API_KEY` | Questions and scoring | console.groq.com |
+| `BEY_API_KEY` | Video interviewer | bey.studio |
+
+On Streamlit Community Cloud, add the same keys as app secrets.
+
+## Project structure
+
+| File | Purpose |
+|---|---|
+| `app.py` | Entry point, routing and interview screens |
+| `landing.py` | Landing page |
+| `auth.py` | Accounts, login and sign-up |
+| `ai_helpers.py` | Groq question generation and scoring |
+| `avatar.py` | Beyond Presence agent and transcript calls |
+| `utils.py` | API keys, resume parsing and text cleanup |
+| `PRD.md` | Original version 1 specification |
+
+## Known limitations
+
+- **Video mode does not ask the generated questions.** `create_interviewer` in `avatar.py` uses two fixed demo questions, while scoring compares the transcript against the three generated ones. Video scores are therefore unreliable. Text mode is not affected.
+- The second fixed question says the resume has three projects, whatever the resume contains.
+- Accounts are kept in `users.db` on the server's disk, so they can be lost on hosts with temporary storage.
+- `PRD.md` differs from the code in places. For example, it specifies no login and a dark theme.
+
+## Privacy
+
+Resume text and answers are sent to Groq. Video interviews run on Beyond Presence. Never commit `.env` or `users.db`; both are listed in `.gitignore`.
