@@ -564,7 +564,7 @@ def show_stage_art(step):
         "scoring": (SEARCH, "Reading through your answers."),
         "scorecard": (TROPHY, "Use the gaps to plan your next practice."),
     }[step]
-    picture = image(drawing, 200, 200, "", "art-img")
+    picture = image(drawing, 300, 300, "", "art-img")
     st.markdown(
         f'<div class="stage-art">{picture}<p class="stage-note">{note}</p></div>',
         unsafe_allow_html=True,

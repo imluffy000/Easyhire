@@ -96,8 +96,11 @@ def _apply_auth_styles():
     apply_theme("""
         [data-testid="stAppViewContainer"] { background:#f3f6fc; }
         [data-testid="stMainBlockContainer"] { padding:0 clamp(20px,4vw,64px); }
-        .auth-nav { display:flex; align-items:center; justify-content:space-between; padding:clamp(14px,3vh,28px) 0 clamp(4px,2vh,20px); }
-        .auth-nav a.home { color:var(--ink) !important; font-weight:600; text-decoration:none; padding:8px 0; }
+        .auth-nav { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:clamp(14px,3vh,28px) 0 0; }
+        .auth-nav a.home { color:var(--muted) !important; font-size:14px; font-weight:600; text-decoration:none; padding:8px 0 8px 24px; }
+        .auth-nav a.home:hover { color:var(--blue) !important; }
+        .st-key-authcard { max-width:440px; margin-left:auto; position:relative; z-index:1; }
+        [data-testid="stMain"] img.auth-corner { position:fixed; right:12px; bottom:0; width:clamp(110px,11vw,160px) !important; opacity:.35; pointer-events:none; }
         .st-key-authcard { background:#fff; border-radius:16px; padding:clamp(20px,3.5vh,36px) 32px; box-shadow:0 18px 50px rgba(15,23,42,.07); }
         .st-key-authcard [data-testid="stVerticalBlock"] { gap:clamp(8px,1.4vh,14px); }
         [data-testid="stMain"] .st-key-authcard h1 { font-size:clamp(22px,3.6vh,28px); line-height:1.3; }
@@ -107,11 +110,11 @@ def _apply_auth_styles():
         .st-key-authcard input { min-height:44px; background:transparent !important; }
         [data-testid="stMain"] .st-key-switch button { min-height:32px; border:0; background:transparent; color:var(--muted); }
         .st-key-authcard [data-baseweb="input"] div { background:transparent !important; }
-        .auth-art { display:block; width:100%; max-width:340px; margin:0 auto; }
+        [data-testid="stMain"] img.auth-art { display:block; width:100% !important; max-width:420px !important; max-height:58vh !important; object-fit:contain; margin:0 auto; }
         [data-testid="stHorizontalBlock"] { align-items:center; }
         @media (max-width:760px) {
             [data-testid="stMainBlockContainer"] { padding:0 14px; }
-            [data-testid="stColumn"]:has(.auth-art), [data-testid="stElementContainer"]:has(style) { display:none; }
+            [data-testid="stColumn"]:has(.auth-art), [data-testid="stElementContainer"]:has(.auth-corner), [data-testid="stElementContainer"]:has(style) { display:none; }
             .st-key-authcard { padding:18px; }
             .auth-nav { padding:12px 4px 4px; }
             .st-key-authcard [data-testid="stVerticalBlock"] { gap:8px; }
@@ -120,16 +123,16 @@ def _apply_auth_styles():
 
 
 def _auth_layout():
-    """Draw the top bar and the two side drawings, and return the middle column."""
+    """Draw the header and drawings, and return the column for the form."""
     st.markdown(
         '<div class="auth-nav"><a class="wordmark" href="?" target="_self"><i></i>Easyhire</a>'
         '<a class="home" href="?" target="_self">Home</a></div>',
         unsafe_allow_html=True,
     )
-    left, middle, right = st.columns([1, 1.15, 1], gap="medium")
+    st.markdown(image(PROGRESS, 300, 300, "", "auth-corner"), unsafe_allow_html=True)
+    left, right = st.columns([1.2, 1], gap="large")
     left.markdown(image(LEARNER, 300, 300, "", "auth-art"), unsafe_allow_html=True)
-    right.markdown(image(PROGRESS, 300, 300, "", "auth-art"), unsafe_allow_html=True)
-    return middle
+    return right
 
 
 def _field(label, icon, **options):

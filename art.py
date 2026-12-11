@@ -30,36 +30,71 @@ STYLE = """<style>
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>"""
 
-# An interviewer and a candidate talking across a desk.
-SCENE = """
-<circle class="tint" cx="260" cy="200" r="170"/>
+# --- Line-art figures ---------------------------------------------------------
+INK = 'stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"'
+GROUND = '<path class="line" style="stroke-width:2.5" d="M0 290h300"/>'
+HAIR = {
+    "short": "M-19-2c0-30 40-30 39-4-14 1-24-4-28-11-2 7-6 12-11 15z",
+    "bun": "M-19 0c0-30 40-30 39-4-14 1-24-4-28-11-2 7-6 12-11 15zM-16-18c-14-12 2-26 12-12z",
+    "tail": "M-19 0c0-30 40-30 39-4-14 1-24-4-28-11-2 7-6 12-11 15zM-17-12c-26 0-20 28-30 36 20 4 30-10 30-24z",
+}
+
+
+def head(x, y, hair):
+    # A round face with one of three hairstyles.
+    return (
+        f'<circle cx="{x}" cy="{y}" r="19" fill="#fff" {INK}/>'
+        f'<path class="ink" transform="translate({x} {y})" d="{HAIR[hair]}"/>'
+    )
+
+
+def limb(d, width=8):
+    return f'<path class="line" style="stroke-width:{width}" d="{d}"/>'
+
+
+def standing(x, hair, top, arms):
+    # A person standing on the ground line, with the given arm strokes.
+    return (
+        f'<path fill="#fff" {INK} d="M{x-20} 188h40l6 96h-16l-10-70-10 70h-16z"/>'
+        f'<path class="ink" d="M{x-22} 284h18v6h-26c0-4 4-6 8-6zM{x+4} 284h18c4 0 8 2 8 6h-26z"/>'
+        f'<g class="nod"><path class="{top}" d="M{x-22} 192c-2-44 6-68 22-68s24 24 22 68z"/>'
+        f"{head(x, 103, hair)}{''.join(limb(arm) for arm in arms)}</g>"
+    )
+
+
+def block(x, y, width, height, fill="#fff", extra=""):
+    return f'<rect {extra} x="{x}" y="{y}" width="{width}" height="{height}" fill="{fill}" {INK}/>'
+
+
+def sparks(x, y):
+    return f'<path class="line blink" style="stroke:#1d4ed8;stroke-width:3" d="M{x-18} {y+8}l-9-8M{x} {y}v-13M{x+18} {y+8}l9-8"/>'
+
+
+# Home page: two people talking across a table.
+SCENE = f"""
+<path class="line" style="stroke-width:2.5" d="M20 360h480"/>
+{block(62, 292, 62, 68, "#bfdbfe")}{block(396, 292, 62, 68, "#bfdbfe")}
 <g class="nod">
-  <circle class="skin" cx="120" cy="190" r="34"/>
-  <path class="ink" d="M86 188c-4-52 70-54 69-4-18-4-34-12-42-24-6 14-16 24-27 28z"/>
+  <path class="blue" d="M80 292c-8-56 4-92 34-92s36 34 30 92z"/>{head(114, 178, "bun")}
+  {limb("M128 224l32 36 32-8", 9)}
 </g>
-<path class="blue" d="M62 318c0-60 26-86 58-86s58 26 58 86z"/>
 <g class="nod" style="animation-delay:-2s">
-  <circle class="skin" cx="400" cy="190" r="34"/>
-  <path class="ink" d="M366 186c-6-48 74-56 70 6l-8 26-6-34c-22 2-40-6-48-16z"/>
+  <path class="ink" d="M440 292c8-56-4-92-34-92s-36 34-30 92z"/>{head(406, 178, "short")}
+  {limb("M392 224l-32 36-30-8", 9)}
 </g>
-<path class="sky" d="M342 318c0-60 26-86 58-86s58 26 58 86z"/>
-<rect class="ink" x="30" y="314" width="460" height="12" rx="6"/>
-<path class="ink" d="M64 326h12v54H64zM444 326h12v54h-12z"/>
-<path class="paper" d="M222 314l10-44h76l10 44z"/>
-<circle class="tint" cx="270" cy="292" r="8"/>
+<path fill="#fff" {INK} d="M150 258h220v14H150z"/>
+{limb("M176 272v86M344 272v86", 6)}
+<path fill="#fff" {INK} d="M234 258l8-38h52l-8 38z"/>
 <g class="pop">
-  <path class="paper" d="M60 46h210a12 12 0 0 1 12 12v58a12 12 0 0 1-12 12H140l-26 24 4-24H60a12 12 0 0 1-12-12V58a12 12 0 0 1 12-12z"/>
-  <path class="rule" d="M72 74h180M72 100h128"/>
+  <path fill="#fff" {INK} d="M70 40h170a14 14 0 0 1 14 14v52a14 14 0 0 1-14 14h-82l-30 28 6-28H70a14 14 0 0 1-14-14V54a14 14 0 0 1 14-14z"/>
+  <path class="rule" d="M80 68h150M80 92h104"/>
 </g>
 <g class="pop" style="animation-delay:2s">
-  <path class="paper" d="M308 72h148a12 12 0 0 1 12 12v48a12 12 0 0 1-12 12h-48l8 22-34-22h-74a12 12 0 0 1-12-12V84a12 12 0 0 1 12-12z"/>
+  <path fill="#bfdbfe" {INK} d="M300 70h132a14 14 0 0 1 14 14v42a14 14 0 0 1-14 14h-38l6 24-30-24h-70a14 14 0 0 1-14-14V84a14 14 0 0 1 14-14z"/>
   <g class="blue">
-    <rect class="wave" x="326" y="90" width="9" height="36" rx="4"/>
-    <rect class="wave" style="animation-delay:.2s" x="346" y="90" width="9" height="36" rx="4"/>
-    <rect class="wave" style="animation-delay:.4s" x="366" y="90" width="9" height="36" rx="4"/>
-    <rect class="wave" style="animation-delay:.6s" x="386" y="90" width="9" height="36" rx="4"/>
-    <rect class="wave" style="animation-delay:.8s" x="406" y="90" width="9" height="36" rx="4"/>
-    <rect class="wave" style="animation-delay:1s" x="426" y="90" width="9" height="36" rx="4"/>
+    <rect class="wave" x="316" y="88" width="9" height="34" rx="4"/><rect class="wave" style="animation-delay:.2s" x="338" y="88" width="9" height="34" rx="4"/>
+    <rect class="wave" style="animation-delay:.4s" x="360" y="88" width="9" height="34" rx="4"/><rect class="wave" style="animation-delay:.6s" x="382" y="88" width="9" height="34" rx="4"/>
+    <rect class="wave" style="animation-delay:.8s" x="404" y="88" width="9" height="34" rx="4"/>
   </g>
 </g>
 """
@@ -124,102 +159,92 @@ PROGRESS = """
 <path class="line blink" style="stroke:#1d4ed8;stroke-width:3" d="M84 140l-12-10M110 128v-18M136 140l12-10"/>
 """
 
-# Name: a waving hand.
-WAVE = """
-<circle class="tint" cx="100" cy="100" r="92"/>
-<g class="swing">
-  <path class="skin" d="M76 150c-16-18-30-42-22-48 7-5 15 8 24 18V62c0-11 15-11 15 0v34V48c0-11 15-11 15 0v48-40c0-11 15-11 15 0v44-26c0-11 15-11 15 0v48c0 24-16 40-36 40-12 0-20-5-26-12z"/>
-  <rect class="blue" x="78" y="158" width="52" height="22" rx="5"/>
-</g>
-<g class="blink"><path class="line" style="stroke:#60a5fa" d="M38 58 26 46M52 44l-4-16M164 62l12-10"/></g>
+# Name: saying hello.
+WAVE = f"""{GROUND}
+{block(206, 236, 56, 54, "#bfdbfe")}{block(38, 258, 48, 32)}
+{standing(140, "tail", "blue", ["M124 142l-18 34 6 20", "M156 142l30 8"])}
+<g class="swing">{limb("M186 150l16-38")}<circle cx="204" cy="104" r="10" fill="#fff" {INK}/></g>
+{sparks(226, 88)}
 """
 
-# Role: a briefcase and the target it is aimed at.
-TARGET = """
-<circle class="tint" cx="100" cy="100" r="92"/>
-<circle class="paper" cx="100" cy="92" r="56"/>
-<circle class="blue" cx="100" cy="92" r="36"/>
-<circle class="paper" cx="100" cy="92" r="18"/>
-<circle class="sky pop" cx="100" cy="92" r="8"/>
-<g class="float">
-  <path class="line" d="M124 134v-8h24v8"/>
-  <rect class="ink" x="108" y="134" width="56" height="38" rx="7"/>
-  <rect class="sky" x="130" y="148" width="12" height="8" rx="2"/>
-</g>
+# Role: pointing at the target.
+TARGET = f"""{GROUND}
+{limb("M214 200l-22 90M214 200l22 90", 4)}
+<circle cx="214" cy="140" r="64" fill="#fff" {INK}/><circle cx="214" cy="140" r="42" fill="#bfdbfe" {INK}/>
+<circle cx="214" cy="140" r="21" fill="#fff" {INK}/><circle class="blue pop" cx="214" cy="140" r="8"/>
+{standing(74, "short", "ink", ["M58 142l-16 40", "M90 140l36 4 28-6"])}
+{sparks(74, 62)}
 """
 
-# Resume: a file rising into a tray.
-UPLOAD = """
-<circle class="tint" cx="100" cy="100" r="92"/>
+# Resume: holding it up.
+UPLOAD = f"""{GROUND}
+{block(214, 214, 60, 76, "#bfdbfe")}
+{standing(100, "bun", "blue", ["M116 142l26 22 30-12", "M84 142l24 42 62 4"])}
 <g class="float">
-  <path class="paper" d="M70 40h42l22 22v66H70z"/>
-  <path class="rule" d="M82 76h38M82 92h38M82 108h24"/>
-  <path class="blue" d="M112 40l22 22h-22z"/>
+  <rect x="160" y="82" width="74" height="100" rx="6" fill="#fff" {INK}/>
+  <circle class="blue" cx="180" cy="104" r="9"/><path class="rule" d="M196 104h24M174 128h46M174 144h46M174 160h30"/>
 </g>
-<path class="line" style="stroke:#1d4ed8;stroke-width:10" d="M48 128v32h104v-32"/>
-<path class="line draw" style="stroke:#60a5fa" d="M100 156v-26m-12 12 12-12 12 12"/>
+{sparks(197, 62)}
 """
 
-# Choosing a mode: speak or type.
-CHOICE = """
-<circle class="tint" cx="100" cy="100" r="92"/>
+# Mode: weighing a microphone against a keyboard.
+CHOICE = f"""{GROUND}
+{standing(150, "short", "blue", ["M134 142l-30 28-30-8", "M166 142l30 28 30-8"])}
 <g class="float">
-  <circle class="paper" cx="60" cy="88" r="34"/>
-  <rect class="blue" x="52" y="66" width="16" height="30" rx="8"/>
-  <path class="line" d="M46 88a14 14 0 0 0 28 0M60 104v8"/>
+  <circle cx="62" cy="122" r="36" fill="#fff" {INK}/><rect class="blue" x="53" y="100" width="18" height="30" rx="9"/>
+  {limb("M46 120a16 16 0 0 0 32 0M62 136v10", 4)}
 </g>
 <g class="float" style="animation-delay:-1.5s">
-  <circle class="paper" cx="140" cy="116" r="34"/>
-  <rect class="ink" x="118" y="104" width="44" height="26" rx="5"/>
-  <path class="line" style="stroke:#fff;stroke-width:4" d="M126 112h2m8 0h2m8 0h2m8 0h2M130 122h20"/>
+  <circle cx="238" cy="122" r="36" fill="#bfdbfe" {INK}/><rect class="ink" x="215" y="108" width="46" height="28" rx="5"/>
+  <path class="line" style="stroke:#fff;stroke-width:3.5" d="M223 117h1m9 0h1m9 0h1m9 0h1M227 127h22"/>
 </g>
 """
 
-# Video: a webcam that is recording.
-WEBCAM = """
-<circle class="tint" cx="100" cy="100" r="92"/>
-<circle class="paper" cx="100" cy="86" r="52"/>
-<circle class="ink" cx="100" cy="86" r="34"/>
-<circle class="blue" cx="100" cy="86" r="18"/>
-<circle class="paper nod" cx="108" cy="78" r="6"/>
-<circle class="sky blink" cx="136" cy="52" r="8"/>
-<path class="ink" d="M88 138h24l8 24H80z"/>
-<rect class="ink" x="60" y="160" width="80" height="8" rx="4"/>
+# Video: sitting in front of a camera on a tripod.
+WEBCAM = f"""{GROUND}
+{block(40, 232, 62, 58, "#bfdbfe")}
+<g class="nod">
+  <path class="blue" d="M54 232c-8-52 2-86 28-86s34 32 26 86z"/>{head(86, 124, "tail")}{limb("M96 170l20 36 28-10")}
+</g>
+<path fill="#fff" {INK} d="M76 220h60c14 0 20 12 20 24v46h-18v-40H76z"/>
+{limb("M236 168l-24 122M236 168l24 122M236 168v122", 4)}
+<rect x="204" y="116" width="62" height="48" rx="10" fill="#fff" {INK}/><path class="ink" d="M204 128l-22-12v48l22-12z"/>
+<circle cx="236" cy="140" r="12" fill="#bfdbfe" {INK}/><circle class="blue blink" cx="256" cy="100" r="8"/>
 """
 
-# Text mode: typing on a laptop.
-TYPING = """
-<circle class="tint" cx="100" cy="100" r="92"/>
-<rect class="ink" x="44" y="50" width="112" height="82" rx="8"/>
-<rect class="paper" x="52" y="58" width="96" height="66" rx="3"/>
-<rect class="bar blue" x="62" y="70" width="64" height="7" rx="3"/>
-<rect class="bar blue" style="animation-delay:.4s" x="62" y="86" width="76" height="7" rx="3"/>
-<rect class="bar sky" style="animation-delay:.8s" x="62" y="102" width="40" height="7" rx="3"/>
-<rect class="blink ink" x="108" y="98" width="4" height="15"/>
-<path class="ink" d="M28 136h144l-10 18H38z"/>
+# Text mode: typing at a desk.
+TYPING = f"""{GROUND}
+{block(34, 232, 56, 58)}
+<g class="nod">
+  <path class="ink" d="M46 232c-8-52 2-86 28-86s34 32 26 86z"/>{head(80, 124, "bun")}{limb("M90 170l34 30 40-8")}
+</g>
+<path fill="#bfdbfe" {INK} d="M118 204h154v12H118z"/>{limb("M134 216v74M254 216v74", 5)}
+<path fill="#fff" {INK} d="M150 204h48v-7h-48zM196 200l22-62h46l-22 62z"/>
+<rect class="bar blue" x="224" y="158" width="26" height="5" rx="2"/><rect class="bar blue" style="animation-delay:.4s" x="219" y="172" width="22" height="5" rx="2"/>
+{sparks(232, 112)}
 """
 
-# Scoring: a magnifying glass reading a page.
-SEARCH = """
-<circle class="tint" cx="100" cy="100" r="92"/>
-<rect class="paper" x="48" y="38" width="86" height="120" rx="8"/>
-<path class="rule" d="M62 62h56M62 80h56M62 98h40M62 116h56M62 134h30"/>
-<g class="scan"><g transform="translate(0,-24)">
-  <circle cx="118" cy="100" r="28" fill="#e8effc" fill-opacity=".7" stroke="#1d4ed8" stroke-width="9"/>
-  <path class="line" style="stroke-width:12" d="m140 122 24 24"/>
+# Scoring: going through the pages with a magnifying glass.
+SEARCH = f"""{GROUND}
+<rect x="170" y="84" width="104" height="146" rx="6" fill="#fff" {INK}/>
+<path class="rule" d="M188 112h68M188 134h68M188 156h46M188 178h68M188 200h38"/>
+{limb("M222 230v60", 4)}
+{standing(86, "tail", "blue", ["M70 142l-14 42", "M102 142l30 24 22-12"])}
+<g class="scan"><g transform="translate(0 -20)">
+  <circle cx="198" cy="140" r="30" fill="#bfdbfe" fill-opacity=".55" stroke="#1d4ed8" stroke-width="7"/>
+  {limb("M176 162l-22 16", 9)}
 </g></g>
 """
 
-# Results: a trophy.
-TROPHY = """
-<circle class="tint" cx="100" cy="100" r="92"/>
+# Results: lifting a trophy on the top step.
+TROPHY = f"""{GROUND}
+{block(46, 252, 70, 38)}{block(116, 232, 70, 58, "#bfdbfe")}{block(186, 266, 70, 24)}
+<g transform="translate(36 40) scale(.77)">{standing(150, "short", "blue", ["M134 142l-30 30 4 26", "M166 142l36-30 4-38"])}</g>
 <g class="float">
-  <path class="line" style="stroke:#60a5fa;stroke-width:8" d="M66 60H46c0 26 12 36 28 38M134 60h20c0 26-12 36-28 38"/>
-  <path class="sky" d="M64 46h72v34c0 24-16 40-36 40S64 104 64 80z"/>
-  <path class="line draw" style="stroke:#fff" d="m84 80 12 12 22-24"/>
+  <path fill="#bfdbfe" {INK} d="M174 62h44v18c0 14-10 24-22 24s-22-10-22-24zM190 104h12v12h-12zM182 116h28v7h-28z"/>
+  {limb("M174 68h-9c0 14 7 20 15 21M218 68h9c0 14-7 20-15 21", 3)}
 </g>
-<path class="ink" d="M92 124h16v22H92zM70 146h60v14H70z"/>
-<g class="blink"><circle class="blue" cx="44" cy="38" r="6"/><circle class="blue" cx="162" cy="34" r="4"/></g>
+{sparks(196, 46)}
 """
 
 
