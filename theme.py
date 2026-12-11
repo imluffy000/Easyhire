@@ -44,19 +44,51 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
 [data-testid="stHeader"] { display:none; }
 [data-testid="stMainBlockContainer"] { max-width:none; padding:0 clamp(24px,6vw,112px) 24px; }
 .art-img { display:block; margin:0 auto; width:100%; height:auto; }
-[data-testid="stElementContainer"]:has(iframe[height="0"]) { position:absolute; width:0; height:0; overflow:hidden; }
+[data-testid="stElementContainer"]:has(iframe[height="0"]) { position:absolute; top:0; left:0; width:0; height:0; overflow:hidden; }
 /* Streamlit greys out the previous screen while the next one loads. Hide it instead,
    after a short delay so quick updates do not flicker. */
 [data-stale="true"] { visibility:hidden !important; transition:visibility 0s linear .15s !important; }
 .wordmark { white-space:nowrap; display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
 .wordmark i { display:inline-block; width:14px; height:14px; background:var(--blue); border-radius:3px; }
+.scene-still, html.still .scene-moving { display:none !important; }
+html.still img.scene-still { display:block !important; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 """
 
 
-def apply_theme(extra_css=""):
+def apply_theme(extra_css="", page="app"):
     # Load the shared styles first, then the page's own layout rules.
-    st.markdown(f"<style>{BASE_CSS}{extra_css}</style>", unsafe_allow_html=True)
+    # A different animation name on each page replays the fade when the page changes.
+    fade = (
+        f"@keyframes page-{page} {{ from {{ opacity:0; }} to {{ opacity:1; }} }}"
+        f'[data-testid="stMainBlockContainer"] {{ animation:page-{page} .35s ease-out; transition:opacity .18s ease; }}'
+        'html.leaving [data-testid="stMainBlockContainer"] { opacity:0; }'
+        ".st-key-routes { display:none; }"
+        '[data-testid="stLayoutWrapper"]:has(> .st-key-helper) { position:absolute; top:0; left:0; width:0; height:0; overflow:hidden; }'
+        '[data-testid="stElementContainer"]:has(.st-key-routes), [data-testid="stLayoutWrapper"]:has(> .st-key-routes) { display:none; }'
+    )
+    st.markdown(f"<style>{BASE_CSS}{fade}{extra_css}</style>", unsafe_allow_html=True)
+
+
+# The pages that links can lead to, and the query each one needs.
+ROUTES = {
+    "home": {},
+    "login": {"view": "login"},
+    "signup": {"view": "signup"},
+    "demo": {"view": "interview", "demo": "1"},
+}
+
+
+def _go(route):
+    st.query_params.clear()
+    st.query_params.update(ROUTES[route])
+
+
+def nav_buttons():
+    # Hidden buttons the page script presses, so a link changes page without a reload.
+    with st.container(key="routes"):
+        for route in ROUTES:
+            st.button(route, key=f"go_{route}", on_click=_go, args=(route,))
 
 
 PAGE_HELPER = """<script>
@@ -67,10 +99,121 @@ if (!page.getElementById("easyhire-helper")) {
   script.id = "easyhire-helper";
   script.textContent = `(() => {
     let seen = 0;
-    const live = (el) => el.offsetParent && !el.closest('[data-stale="true"]') && !el.disabled;
+    const find = (selector) => document.querySelector(selector);
+    const live = (el) => el.offsetParent && !el.closest('[data-stale="true"]') && !el.disabled
+      && getComputedStyle(el).visibility !== "hidden";
+    const card = () => find('.st-key-authcard:not([data-stale="true"] *)');
+    const viewFromAddress = () => new URLSearchParams(location.search).get("view") === "signup" ? "signup" : "login";
+    // Login and sign-up share one form; this only changes which parts are showing.
+    const setMode = (mode) => {
+      document.body.dataset.auth = mode;
+      const attributes = { name: "name", email: "email", confirm: "new-password",
+        password: mode === "login" ? "current-password" : "new-password" };
+      for (const [field, value] of Object.entries(attributes)) {
+        const input = find(".st-key-f_" + field + " input");
+        if (input) input.setAttribute("autocomplete", value);
+      }
+      document.title = (mode === "login" ? "Log in" : "Create account") + " · Easyhire";
+    };
+    const clear = (input) => {
+      if (!input || !input.value) return;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    let switching = false;
+    const switchMode = (mode, push) => {
+      if (switching || document.body.dataset.auth === mode) return;
+      switching = true;
+      clear(find(".st-key-f_password input"));
+      clear(find(".st-key-f_confirm input"));
+      const rule = find(".st-key-f_password .hint");
+      if (rule) rule.dataset.met = "0";
+      if (push) history.pushState({}, "", "?view=" + mode);
+      setMode(mode);
+      setTimeout(() => {
+        switching = false;
+        const email = find(".st-key-f_email input");
+        const next = mode === "signup" ? find(".st-key-f_name input")
+          : email && email.value ? find(".st-key-f_password input") : email;
+        if (next && !window.matchMedia("(pointer: coarse)").matches) next.focus({ preventScroll: true });
+      }, 480);
+    };
+    // Fade the page out, then ask Streamlit for the next one.
+    const leave = (route, href) => {
+      const button = find(".st-key-go_" + route + " button");
+      if (!button) { location.href = href; return; }
+      const before = location.search;
+      document.documentElement.classList.add("leaving");
+      setTimeout(() => {
+        button.click();
+        const started = Date.now();
+        const wait = setInterval(() => {
+          if (location.search === before && Date.now() - started < 2500) return;
+          clearInterval(wait);
+          setTimeout(() => document.documentElement.classList.remove("leaving"), 80);
+        }, 30);
+      }, 180);
+    };
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest && event.target.closest('a[href^="?"]');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const query = new URLSearchParams(link.getAttribute("href"));
+      const view = query.get("view");
+      const route = view === "interview" ? "demo" : view || "home";
+      event.preventDefault();
+      if (card() && (view === "login" || view === "signup")) switchMode(view, true);
+      else leave(route, link.href);
+    }, true);
+    window.addEventListener("popstate", () => {
+      const view = new URLSearchParams(location.search).get("view");
+      if (card() && (view === "login" || view === "signup")) switchMode(view, false);
+      else location.reload();
+    });
+    // Show the "drop it here" pose while a file is dragged over the box.
+    for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
+      document.addEventListener(type, (event) => {
+        const box = event.target.closest && event.target.closest('[data-testid="stFileUploader"] section');
+        if (!box) return;
+        const leaving = type === "drop" || (type === "dragleave" && !box.contains(event.relatedTarget));
+        box.classList.toggle("dragging", !leaving);
+      }, true);
+    }
+    // While a resume is being read, Escape and outside clicks must not close the window.
+    for (const type of ["keydown", "keyup", "mousedown", "pointerdown", "click"]) {
+      window.addEventListener(type, (event) => {
+        if (!document.querySelector(".upload-busy")) return;
+        if (type.startsWith("key") ? event.key !== "Escape" : event.target.closest('[role="dialog"]')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+    }
+    // The pause button swaps every drawing for its still copy.
+    document.addEventListener("click", (event) => {
+      const toggle = event.target.closest && event.target.closest(".motion-toggle");
+      if (!toggle) return;
+      const still = document.documentElement.classList.toggle("still");
+      toggle.textContent = still ? "Play motion" : "Pause motion";
+    });
+    // Enter presses the button for the mode on screen.
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || !event.target.matches(".st-key-authcard input")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const button = find(".st-key-act_" + document.body.dataset.auth + " button");
+      if (button) button.click();
+    }, true);
+    // Tick the password rule on the sign-up form as the person types.
+    document.addEventListener("input", (event) => {
+      if (!event.target.closest(".st-key-f_password")) return;
+      const rule = find(".st-key-f_password .hint");
+      if (rule) rule.dataset.met = event.target.value.length >= 8 ? "1" : "0";
+    });
     const tidy = () => {
+      const account = card();
+      if (!account) delete document.body.dataset.auth;
+      else if (!document.body.dataset.auth) setMode(viewFromAddress());
       // Jump to the newest message when one arrives.
-      const log = document.querySelector(".st-key-chatlog");
+      const log = find(".st-key-chatlog");
       const count = document.querySelectorAll(".msg").length;
       if (log && count !== seen) { seen = count; log.scrollTop = log.scrollHeight; }
       // Put the cursor in the next empty box, unless the person is using something else.
@@ -82,7 +225,7 @@ if (!page.getElementById("easyhire-helper")) {
       const next = [...fields].find((el) => live(el) && !el.value && !(touch && el.closest('[data-testid="stForm"]')));
       if (next) next.focus({ preventScroll: true });
     };
-    setInterval(tidy, 250);
+    setInterval(tidy, 200);
   })();`;
   page.head.appendChild(script);
 }
@@ -91,4 +234,5 @@ if (!page.getElementById("easyhire-helper")) {
 
 def page_helper():
     # Keeps the chat scrolled to the newest message and the cursor in the next input.
-    components.html(PAGE_HELPER, height=0)
+    with st.container(key="helper"):
+        components.html(PAGE_HELPER, height=0)

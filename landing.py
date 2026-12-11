@@ -2,8 +2,9 @@
 
 import streamlit as st
 
-from art import RESUME, SCENE, SCORE, VOICE, image
-from theme import apply_theme
+from art import RESUME, SCORE, VOICE, image
+from interview_art import picture
+from theme import apply_theme, nav_buttons, page_helper
 
 LANDING_CSS = """
 [data-testid="stHeader"] { display:none; }
@@ -23,7 +24,7 @@ LANDING_CSS = """
 .hero p { font-size:clamp(17px,2.4vh,21px) !important; color:var(--muted) !important; max-width:32em; margin:0 !important; }
 .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:clamp(20px,4vh,36px); }
 .art { display:flex; flex-direction:column; align-items:center; gap:clamp(8px,2vh,20px); }
-.art .scene { width:100%; max-width:620px; max-height:43vh; max-height:43dvh; }
+.art img { width:100%; max-width:620px; max-height:43vh; max-height:43dvh; }
 .art .note { width:100%; max-width:560px; background:var(--surface); border-radius:var(--radius); padding:12px 20px; }
 .art .note small { display:block; color:var(--accent); font-weight:700; font-size:14px; }
 .art .note span { font-family:var(--serif); font-size:clamp(17px,2.4vh,21px); }
@@ -74,15 +75,17 @@ __SCENE__
 
 def render_landing():
     """Render the landing page as part of the app, so links stay in the same tab."""
-    apply_theme(LANDING_CSS)
+    apply_theme(LANDING_CSS, page="landing")
     # Markdown treats indented or blank lines as code, so flatten the HTML.
     html = "".join(line.strip() for line in LANDING_HTML.splitlines())
     pictures = {
-        "__SCENE__": image(SCENE, 520, 390, "An interviewer and a candidate talking across a desk", "scene"),
+        "__SCENE__": picture("auth/practice.svg", "Answering an AI mock interview on a laptop"),
         "__RESUME__": image(RESUME, 96, 96, "", "icon"),
         "__VOICE__": image(VOICE, 96, 96, "", "icon"),
         "__SCORE__": image(SCORE, 96, 96, "", "icon"),
     }
-    for marker, picture in pictures.items():
-        html = html.replace(marker, picture)
+    for marker, drawing in pictures.items():
+        html = html.replace(marker, drawing)
     st.markdown(html, unsafe_allow_html=True)
+    nav_buttons()
+    page_helper()

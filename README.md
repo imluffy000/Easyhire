@@ -35,7 +35,12 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 |---|---|
 | `app.py` | Entry point, routing and interview screens |
 | `landing.py` | Landing page |
-| `art.py` | Animated landing page illustrations |
+| `art.py` | Small icons for the landing page steps |
+| `interview_ui.py` | Interview layout, progress bar and styles |
+| `upload_modal.py` | Resume upload window |
+| `auth_panel.py` | Illustration carousel on the account screens |
+| `auth_art.py`, `interview_art.py`, `resume_character.py` | Draw the animated characters; run one to rewrite its SVGs |
+| `assets/` | The generated SVG illustrations |
 | `theme.py` | Shared colours, type and control styles |
 | `auth.py` | Accounts, login and sign-up |
 | `ai_helpers.py` | Groq question generation and scoring |

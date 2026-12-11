@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 164"><style>
+.o{stroke:#204cdb;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.l{fill:none;stroke:#204cdb;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.bob{animation:bob 3.6s ease-in-out infinite}
+.blink{animation:blink 4.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.wave{animation:wave 1.1s ease-in-out infinite;transform-box:view-box;transform-origin:134px 88px}
+.sway{animation:sway 3.6s ease-in-out infinite;transform-box:view-box;transform-origin:134px 88px}
+.rise{animation:rise 1.8s ease-in-out infinite}
+.drift{animation:drift 4.4s ease-in-out infinite}
+.twinkle{animation:twinkle 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.draw{stroke-dasharray:30;animation:draw .7s .15s ease-out both}
+.scan{animation:scan 1.8s ease-in-out infinite}
+.lit{animation:lit 1.8s ease-in-out infinite}
+.hop{animation:hop 1.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes blink{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.1)}}
+@keyframes wave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(5deg)}}
+@keyframes rise{0%,100%{transform:translateY(3px)}50%{transform:translateY(-6px)}}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-3px,-6px)}}
+@keyframes twinkle{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@keyframes scan{0%,100%{transform:translateY(0)}50%{transform:translateY(66px)}}
+@keyframes lit{0%,60%,100%{fill:#cfdaf8}30%{fill:#204cdb}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><g class="drift"><rect class="o" x="22" y="34" width="26" height="32" rx="5" fill="#e9e5fd" transform="rotate(-12 35 50)"/><path class="l" d="M29 45h12M29 53h8" transform="rotate(-12 35 50)"/></g><g class="drift" style="animation-delay:-2s"><rect class="o" x="168" y="96" width="22" height="28" rx="5" fill="#dcfce7" transform="rotate(14 179 110)"/></g>
+<ellipse cx="100" cy="154" rx="46" ry="5" fill="#204cdb" opacity=".1"/>
+<g class="bob">
+<g class=""><path class="l" style="stroke-width:5" d="M63 94q-20 4-22 24"/><circle class="o" cx="41" cy="120" r="6" fill="#fff"/></g><g class="sway"><path class="l" style="stroke-width:5" d="M137 94q20 4 22 24"/><circle class="o" cx="159" cy="120" r="6" fill="#fff"/></g>
+<path class="o" d="M62 42q0-8 8-8h46l22 22v78q0 8-8 8H70q-8 0-8-8z" fill="#fff"/>
+<path class="o" d="M116 34v16q0 6 6 6h16z" fill="#dbeafe"/>
+<path class="l" d="M80 63l11 3M120 63l-11 3"/><g class="blink"><ellipse cx="86" cy="75" rx="4" ry="5.500" fill="#111a45"/><ellipse cx="114" cy="75" rx="4" ry="5.500" fill="#111a45"/></g><circle cx="77" cy="86" r="5" fill="#ffb4a2" opacity=".7"/><circle cx="123" cy="86" r="5" fill="#ffb4a2" opacity=".7"/><path class="l" style="stroke:#111a45" d="M92 92q8-6 16 0"/><rect x="74" y="104" width="52" height="5" rx="2.5" fill="#cfdaf8" style="animation-delay:0.0s"/><rect x="74" y="115" width="40" height="5" rx="2.5" fill="#cfdaf8" style="animation-delay:0.3s"/><rect x="74" y="126" width="46" height="5" rx="2.5" fill="#cfdaf8" style="animation-delay:0.6s"/>
+<circle cx="144" cy="38" r="17" fill="#dc2626" stroke="#fff" stroke-width="3"/><path d="M144 30v9M144 45v1" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g transform="translate(54 18)"><path class="twinkle" style="animation-delay:0s" fill="#ffd873" d="M0-8q1.5 6.500 8 8-6.500 1.500-8 8-1.500-6.500-8-8 6.500-1.500 8-8z"/></g><g transform="translate(178 56)"><path class="twinkle" style="animation-delay:-1s" fill="#a9e6cd" d="M0-8q1.5 6.500 8 8-6.500 1.500-8 8-1.500-6.500-8-8 6.500-1.500 8-8z"/></g><g transform="translate(34 112)"><path class="twinkle" style="animation-delay:-2s" fill="#ffc9ae" d="M0-8q1.5 6.500 8 8-6.500 1.500-8 8-1.500-6.500-8-8 6.500-1.500 8-8z"/></g></svg>

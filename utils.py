@@ -30,6 +30,8 @@ def read_resume(uploaded_file):
     name = getattr(uploaded_file, "name", "")
     if not name.lower().endswith(".pdf"):
         raise Exception("That file is not a PDF. Please upload your resume as a .pdf file.")
+    if getattr(uploaded_file, "size", 0) > 5 * 1024 * 1024:
+        raise Exception("That file is larger than 5 MB. Please upload a smaller PDF.")
     try:
         reader = PdfReader(uploaded_file)
         if reader.is_encrypted:

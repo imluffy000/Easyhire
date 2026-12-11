@@ -7,11 +7,12 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from art import CHOICE, SEARCH, TARGET, TROPHY, TYPING, UPLOAD, WAVE, WEBCAM, image
-from ai_helpers import make_questions, score_interview
+from upload_modal import show_upload_step, window_styles
+from interview_ui import STYLES, portrait_html, scene_html, score_ring, stepper_html
+from ai_helpers import score_interview
 from avatar import create_interviewer, get_conversation_text, get_minutes_left
 from auth import render_login, render_signup
-from utils import clean_one_line, read_resume
+from utils import clean_one_line
 from landing import render_landing
 from theme import apply_theme, page_helper
 
@@ -44,73 +45,14 @@ if (
     st.stop()
 
 def apply_dashboard_styles():
-    # Full-width screen: an illustration on the left and the current task on the right.
     step = st.session_state.get("step", "name")
-    # Leave room under the chat for that step's controls, so the page never scrolls.
-    below_chat = {"resume": 540, "choose": 450}.get(step, 450)
+    # Leave room under the chat for that step's controls, so the page does not grow.
     apply_theme(
         # A new animation name for each step replays the fade between steps.
-        f"@keyframes enter-{step} {{ from {{ opacity:0; transform:translateY(8px); }} to {{ opacity:1; transform:none; }} }}"
-        f".st-key-stage {{ animation:enter-{step} .4s ease-out; }}"
-        f":root {{ --below-chat:{below_chat}px; }}"
-        """
-        .stage-note { text-align:center; margin:8px auto 0; max-width:26em; color:var(--muted) !important; }
-        .stage-art .art-img { max-height:36vh; max-width:300px; }
-        .st-key-stage { padding-top:clamp(4px,2.5vh,40px); }
-        [data-testid="stMainBlockContainer"] { padding-bottom:0; }
-        [data-testid="stMain"] [data-testid="stTabs"] button { min-height:40px; border:0; border-radius:0; background:transparent; padding:0 6px; }
-        @media (max-width:640px) {
-            .st-key-stage [data-testid="stColumn"]:first-child, .account, .intro, .minutes { display:none; }
-            .st-key-stage [data-testid="stElementContainer"]:has(.intro), .st-key-stage [data-testid="stElementContainer"]:has(.minutes) { display:none; }
-            .st-key-stage { padding-top:0; --below-chat:560px; }
-            .st-key-cardhead { padding:10px 0 8px; }
-            .st-key-topnav { flex-wrap:nowrap !important; gap:6px; }
-            [data-testid="stMain"] h1 { font-size:18px; line-height:1.4; margin-bottom:6px; }
-            .st-key-topnav [data-testid="stElementContainer"]:has(.account) { display:none; }
-            .st-key-stage [data-testid="stVerticalBlock"] { gap:8px; }
-            [data-testid="stMain"] [data-testid="stTextArea"] textarea { height:52px !important; min-height:52px; }
-            [data-testid="stMain"] [data-testid="stTextArea"] [data-baseweb="textarea"] { height:auto !important; }
-            .st-key-stage p { font-size:14px; }
-            [data-testid="stFileUploader"] section { padding:8px; }
-            [data-testid="stFileUploaderDropzoneInstructions"] { display:none; }
-            [data-testid="stMain"] [data-testid="stTabs"] button { padding:0 2px; }
-        }
-        .st-key-cardhead { padding:18px 0 14px; margin-bottom:8px; }
-        [data-testid="stMain"] .st-key-topnav button { min-height:40px; padding:0 10px; border:0; background:transparent; color:var(--muted); }
-        [data-testid="stMain"] .st-key-topnav button p { font-size:14px; font-weight:500; }
-        [data-testid="stMain"] .st-key-topnav button:hover { background:var(--blue-tint); color:var(--blue-dark); }
-        .st-key-topnav { gap:4px; }
-        /* Give the text labels the same 40px box as the buttons, so all sit on one line. */
-        .st-key-topnav [data-testid="stElementContainer"]:has(.account), .st-key-topnav [data-testid="stElementContainer"]:has(.wordmark) { height:40px; }
-        .st-key-topnav p { margin:0; }
-        .st-key-topnav .wordmark, .st-key-topnav .account { display:flex; align-items:center; height:40px; line-height:1; }
-        .account { margin-left:16px; }
-        .st-key-topnav [data-testid="stMarkdownContainer"] { margin-bottom:0; }
-        .account { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
-        ol.steps { display:flex !important; flex-direction:row !important; gap:8px; width:100%; list-style:none; margin:16px 0 0; padding:0; }
-        .steps li { flex:1 1 0; min-width:0; margin:0 !important; padding:8px 0 0 !important; border-top:3px solid var(--line); font-size:14px !important; color:var(--muted) !important; }
-        .steps li.done { border-color:var(--blue); }
-        .steps li.now { border-color:var(--blue); color:var(--ink) !important; font-weight:700; }
-        .intro, .minutes { color:var(--muted) !important; margin:0; }
-        .minutes { font-size:14px !important; }
-        .st-key-chatlog { max-height:max(130px, calc(100vh - var(--below-chat))); overflow-y:auto; flex-wrap:nowrap !important; gap:6px; padding:4px 0; scroll-behavior:smooth; }
-        .st-key-chatlog > * { flex-shrink:0; }
-        .st-key-chatlog [data-testid="stMarkdownContainer"] { margin-bottom:0; }
-        .msg { display:flex; gap:10px; align-items:flex-end; animation:arrive .25s ease-out; }
-        .msg.me { justify-content:flex-end; }
-        .face { flex:0 0 32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--blue); color:#fff; font-size:14px; font-weight:600; }
-        .bubble { max-width:80%; padding:10px 14px; border-radius:14px 14px 14px 4px; background:var(--sunken); font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
-        .msg.me .bubble { border-radius:14px 14px 4px 14px; background:var(--blue); color:#fff; }
-        @keyframes arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-        [data-testid="stChatInput"] { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
-        [data-testid="stChatInput"]:focus-within { border-color:var(--blue); }
-        [data-testid="stChatInput"] > div { background:var(--surface); border:0; }
-        [data-testid="stFileUploader"] section { border:1px dashed var(--muted); border-radius:var(--radius); background:var(--surface); }
-        [data-testid="stFileUploader"] section * { color:var(--ink); }
-        [data-testid="stMetric"] { padding:14px 20px; border-radius:var(--radius); background:var(--sunken); }
-        [data-testid="stMetricValue"], [data-testid="stMain"] [data-testid="stMetricValue"] * { font-size:34px !important; font-weight:600; color:var(--blue-dark) !important; line-height:1.25; }
-        [data-testid="stExpander"] details { border:0 !important; border-radius:var(--radius); background:var(--surface); }
-        """
+        f"@keyframes enter-{step} {{ from {{ opacity:0; transform:translateY(10px); }} to {{ opacity:1; transform:none; }} }}"
+        f".st-key-stage {{ animation:enter-{step} .45s cubic-bezier(.22,1,.36,1) both; }}"
+        + STYLES + window_styles(),
+        page="interview",
     )
 
 
@@ -139,22 +81,20 @@ def initialise_session():
 
 
 def show_topbar():
-    # Brand, navigation, signed-in account and the person's place in the four stages.
+    # Brand, session status, navigation and the person's place in the four stages.
     account_email = st.session_state.get("authenticated_email")
     step = st.session_state.get("step")
     current = {"name": 0, "role": 0, "resume": 1, "choose": 2, "video": 2, "text": 2}.get(step, 3)
-    stages = "".join(
-        '<li class="{}"{}>{}</li>'.format(
-            "now" if i == current else "done" if i < current else "",
-            ' aria-current="step"' if i == current else "",
-            label,
-        )
-        for i, label in enumerate(("Details", "Resume", "Interview", "Scorecard"))
-    )
+    status = {
+        "name": "Getting to know you", "role": "Getting to know you", "resume": "Preparing",
+        "choose": "Questions ready", "video": "Video interview", "text": "Text interview",
+        "scoring": "Scoring", "scorecard": "Complete",
+    }[step]
     with st.container(key="cardhead"):
         with st.container(horizontal=True, vertical_alignment="center", key="topnav"):
             st.markdown(
-                '<span class="wordmark"><i></i>Easyhire</span>',
+                '<a class="wordmark" href="?" target="_self" aria-label="Easyhire home"><i></i>Easyhire</a>'
+                f'<span class="status-pill">{status}</span>',
                 unsafe_allow_html=True,
                 width="stretch",
             )
@@ -164,6 +104,7 @@ def show_topbar():
                 st.query_params.clear()
                 st.rerun()
             st.markdown(
+                '<button type="button" class="motion-toggle">Pause motion</button>'
                 f'<span class="account">{html.escape(account_email or "Guest")}</span>',
                 unsafe_allow_html=True,
                 width="content",
@@ -174,7 +115,7 @@ def show_topbar():
                 st.query_params.clear()
                 st.query_params["view"] = "login"
                 st.rerun()
-        st.markdown(f'<ol class="steps" aria-label="Progress">{stages}</ol>', unsafe_allow_html=True)
+        st.markdown(stepper_html(current), unsafe_allow_html=True)
 
 
 # Where Back leads, and how much of the conversation is kept on the way there.
@@ -204,21 +145,15 @@ def show_hero():
     )
 
 
-def priya_html(body):
-    # One message from Priya, the interview coordinator.
-    return (
-        '<div class="msg"><span class="face" title="Priya, interview coordinator">P</span>'
-        '<div class="bubble">' + body + "</div></div>"
-    )
+def priya_html(body, grouped=False):
+    # One message from Priya; her picture shows only on the first of a run.
+    face = '<span class="face"></span>' if grouped else f'<span class="face">{portrait_html()}</span>'
+    return f'<div class="msg">{face}<div class="bubble">{body}</div></div>'
 
 
 def user_html(text):
     # One message from the candidate, on the right.
     return '<div class="msg me"><div class="bubble">' + html.escape(text) + "</div></div>"
-
-
-def show_priya_message(text):
-    st.markdown(priya_html(html.escape(text)), unsafe_allow_html=True)
 
 
 def check_free_minutes():
@@ -247,13 +182,15 @@ def show_minutes():
 def show_chat():
     # Display chat history in the order it was added.
     with st.container(key="chatlog"):
+        previous = None
         for message in st.session_state.chat:
-            if message["who"] == "assistant":
-                show_priya_message(message["text"])
-            elif message["who"] == "user":
-                st.markdown(user_html(message["text"]), unsafe_allow_html=True)
+            who = message["who"]
+            if who == "assistant":
+                body = priya_html(html.escape(message["text"]), grouped=previous == "assistant")
             else:
-                st.chat_message(message["who"]).write(message["text"])
+                body = user_html(message["text"])
+            st.markdown(body, unsafe_allow_html=True)
+            previous = who
 
 
 def show_name_screen():
@@ -282,104 +219,69 @@ def show_name_screen():
         st.rerun()
 
 
+ROLE_IDEAS = (
+    "AI Engineer", "Software Developer", "Data Scientist",
+    "Frontend Developer", "Backend Developer", "Product Engineer",
+)
+
+
+def choose_role(role):
+    # Save the role, typed or picked from the suggestions, and ask for the resume.
+    st.session_state.role = clean_one_line(role, 60)
+    st.session_state.chat.append({"who": "user", "text": st.session_state.role})
+    st.session_state.chat.append(
+        {"who": "assistant", "text": "Great. Please upload your resume as a PDF."}
+    )
+    st.session_state.step = "resume"
+
+
 def show_role_screen():
     # Collect the role while keeping earlier chat messages visible.
     show_hero()
-    show_minutes()
     show_chat()
-    st.caption("For example: AI Engineer, Software Developer")
-    submitted = st.chat_input("Type the role, for example AI Engineer")
+    with st.container(horizontal=True, key="chips"):
+        for role in ROLE_IDEAS:
+            st.button(role, key=f"idea_{role}", on_click=choose_role, args=(role,))
+    submitted = st.chat_input("Or type any other role")
     if submitted is not None:
         if not submitted.strip():
             st.error("Please type the role you are applying for.")
             return
-        st.session_state.role = clean_one_line(submitted, 60)
-        st.session_state.chat.append({"who": "user", "text": st.session_state.role})
-        st.session_state.chat.append(
-            {
-                "who": "assistant",
-                "text": "Great. Please upload your resume as a PDF.",
-            }
-        )
-        st.session_state.step = "resume"
+        choose_role(submitted)
         st.rerun()
 
 
-def show_resume_screen():
-    # Read the PDF and ask Groq to prepare three questions.
-    show_hero()
-    show_minutes()
-    show_chat()
-    uploaded = st.file_uploader(
-        "Upload your resume (PDF only, up to 5 MB)",
-        type=["pdf"],
-    )
-    if st.button("Continue", disabled=uploaded is None, key="resume_continue"):
-        try:
-            with st.spinner("Reading your resume..."):
-                resume_text = read_resume(uploaded)
-            st.session_state.resume_text = resume_text
-        except Exception as error:
-            st.error(str(error))
-            return
-        try:
-            with st.spinner("Writing your interview questions..."):
-                questions = make_questions(st.session_state.role, resume_text)
-        except Exception as error:
-            st.error(str(error))
-            st.button("Try again", key="try_questions")
-            return
-        st.session_state.questions = questions
-        st.session_state.chat.append(
-            {
-                "who": "assistant",
-                "text": f"Your 3 questions are ready, {st.session_state.name}.",
-            }
-        )
-        st.session_state.chat.append(
-            {
-                "who": "assistant",
-                "text": "How would you like to take the interview?",
-            }
-        )
-        st.session_state.step = "choose"
-        st.rerun()
-    st.caption(
-        "Your resume text is sent to an AI service to write your questions. "
-        "This app does not store it anywhere."
+def mode_card(icon, title, text, facts):
+    items = "".join(f"<li>{fact}</li>" for fact in facts)
+    st.markdown(
+        f'<span class="msr mode-icon" aria-hidden="true">{icon}</span>'
+        f'<p class="mode-title">{title}</p><p class="mode-text">{text}</p><ul class="facts">{items}</ul>',
+        unsafe_allow_html=True,
     )
 
 
 def show_choose_screen():
     # Let the user choose the video or text interview mode.
-    show_chat()
-    choose = st.container(key="choose")
-    with choose:
-        left, right = st.columns(2)
+    count = len(st.session_state.questions)
+    st.title("Your interview is ready!", anchor=False)
+    st.markdown(
+        f'<p class="lead">{count} questions for the {html.escape(st.session_state.role)} role. Choose how to practise.</p>',
+        unsafe_allow_html=True,
+    )
     minutes = st.session_state.get("minutes_left")
     blocked = isinstance(minutes, int) and minutes < 2
-    with left:
-        video_clicked = st.button(
-            "Start video interview",
-            type="primary",
-            disabled=blocked,
-            use_container_width=True,
-        )
-        st.caption(
-            "Uses up to 5 free avatar minutes. "
-            "Allow your microphone when the browser asks."
-        )
+    left, right = st.columns(2)
+    with left, st.container(key="card_video"):
+        month = f"{int(minutes)} minutes left this month" if isinstance(minutes, (int, float)) else "Minutes left: unknown"
+        mode_card("videocam", "Video interview", "Speak your answers to an AI interviewer.",
+                  ["At most 5 minutes", month, "Needs your microphone"])
+        video_clicked = st.button("Start video interview", type="primary", disabled=blocked, use_container_width=True)
         if blocked:
-            st.warning(
-                "The free avatar minutes for this month are used up. "
-                "You can still practise in Text mode."
-            )
-    with right:
-        text_clicked = st.button(
-            "Use text mode",
-            use_container_width=True,
-        )
-        st.caption("Same 3 questions, but you type your answers.")
+            st.warning("This month's free avatar minutes are used up. Text mode still works.")
+    with right, st.container(key="card_text"):
+        mode_card("keyboard", "Text interview", "Type your answers at your own pace.",
+                  [f"{count} questions", "No time limit", "No microphone needed"])
+        text_clicked = st.button("Start text interview", use_container_width=True)
     if video_clicked:
         try:
             with st.spinner("Getting your video interviewer ready..."):
@@ -402,13 +304,14 @@ def show_choose_screen():
 
 
 def show_video_screen():
-    # Run the interview in a separate monitored window, then move on to scoring.
-    st.title(f"Your interview, {st.session_state.name}")
-    st.write(
-        "The interview opens in a secure full screen window. Say hello after the greeting, "
-        "then speak your answers. You will be asked 3 questions, and it ends by itself after at most 5 minutes. "
-        "Switching tabs or apps is recorded, and the third time ends the interview."
+    # A focused workspace: the interview itself runs in a separate monitored window.
+    st.title(f"Your interview, {st.session_state.name}", anchor=False)
+    st.markdown(
+        '<p class="lead">It opens in a secure full screen window. Say hello after the greeting, '
+        "then speak your answers. Switching tabs or apps is recorded, and the third time ends the interview.</p>",
+        unsafe_allow_html=True,
     )
+    status = st.empty()
     agent_id = st.session_state.agent_id
     slot = st.empty()
     with slot:
@@ -416,6 +319,15 @@ def show_video_screen():
     if state:
         st.session_state.violations = state.get("violations", [])
     ended = bool(state and state.get("ended"))
+    # Only what the secure window actually reports is shown here.
+    label = "Ended" if ended else "In progress" if state and state.get("started") else "Not started"
+    minutes = st.session_state.get("minutes_left")
+    month = f"<li>{int(minutes)} video minutes left this month</li>" if isinstance(minutes, (int, float)) else ""
+    status.markdown(
+        f'<ul class="chips-info" role="status"><li class="live">{label}</li><li>3 questions</li>'
+        f"<li>At most 5 minutes</li>{month}<li>{len(st.session_state.get('violations', []))} warnings</li></ul>",
+        unsafe_allow_html=True,
+    )
     if st.button("I finished the interview", type="primary") or ended:
         # Removing the component now makes the secure window hang up before scoring.
         slot.empty()
@@ -424,27 +336,60 @@ def show_video_screen():
         st.rerun()
 
 
+def keep_draft(index):
+    st.session_state.answer_drafts[index] = st.session_state.get(f"text_answer_{index}", "")
+
+
+def move_to(index, current):
+    if current < 3:
+        keep_draft(current)
+    st.session_state.question_index = index
+
+
 def show_text_screen():
-    # Collect each answer in a text box.
-    st.title(f"Text interview for {st.session_state.role}")
-    st.write("Answer each question in a few sentences.")
-    answers = []
-    for index, question in enumerate(st.session_state.questions):
-        st.markdown(f"**Question {index + 1} of 3: {question}**")
-        answers.append(
+    # One question at a time, then a review before anything is sent.
+    st.session_state.setdefault("answer_drafts", ["", "", ""])
+    index = st.session_state.setdefault("question_index", 0)
+    questions = st.session_state.questions
+    drafts = st.session_state.answer_drafts
+    heading = f"Question {index + 1} of 3" if index < 3 else "Review your answers"
+    st.markdown(
+        f'<div class="q-progress" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="{min(index, 3)}">'
+        f'<span style="width:{min(index, 3) / 3 * 100:.0f}%"></span></div><p class="q-count">{heading}</p>',
+        unsafe_allow_html=True,
+    )
+    if index < 3:
+        with st.container(key=f"question_{index}"):
+            st.markdown(priya_html(f"<strong>{html.escape(questions[index])}</strong>"), unsafe_allow_html=True)
+            key = f"text_answer_{index}"
+            if key not in st.session_state:
+                st.session_state[key] = drafts[index]
             st.text_area(
-                f"Answer {index + 1}",
-                height=68,
-                placeholder="Type your answer here",
-                label_visibility="collapsed",
-                key=f"text_answer_{index}",
+                f"Your answer to question {index + 1}", height=150, key=key,
+                placeholder="Name the problem, what you did and the result.",
+                label_visibility="collapsed", on_change=keep_draft, args=(index,),
             )
-        )
+        with st.container(horizontal=True, key="q_actions"):
+            if index:
+                st.button("Previous", on_click=move_to, args=(index - 1, index))
+            st.button(
+                "Next question" if index < 2 else "Review answers", type="primary",
+                on_click=move_to, args=(index + 1, index),
+            )
+        return
+    with st.container(key="review"):
+        for number, (question, answer) in enumerate(zip(questions, drafts)):
+            shown = html.escape(answer.strip()) or "<em>No answer yet</em>"
+            st.markdown(
+                f'<div class="review"><b>{number + 1}. {html.escape(question)}</b><p>{shown}</p></div>',
+                unsafe_allow_html=True,
+            )
+            st.button(f"Edit answer {number + 1}", key=f"edit_{number}", type="tertiary", on_click=move_to, args=(number, 3))
     if st.button("Submit my answers", type="primary"):
-        if not any(answer.strip() for answer in answers):
+        if not any(answer.strip() for answer in drafts):
             st.error("Please answer at least one question before submitting.")
             return
-        st.session_state.answers = [answer.strip() for answer in answers]
+        st.session_state.answers = [answer.strip() for answer in drafts]
         st.session_state.step = "scoring"
         st.rerun()
 
@@ -462,6 +407,7 @@ def build_text_conversation():
 
 def show_scoring_screen():
     # Fetch a video transcript when needed, then score both modes.
+    banner = st.empty()
     if st.session_state.mode == "video":
         try:
             with st.spinner("Collecting what was said in your interview..."):
@@ -469,29 +415,24 @@ def show_scoring_screen():
             st.session_state.conversation_text = conversation
         except Exception as error:
             st.error(str(error))
-            left, right = st.columns(2)
-            with left:
-                if st.button("Try again"):
+            if st.button("Try again"):
+                st.rerun()
+            if "I didn't hear" in str(error):
+                if st.button("Try the video interview again"):
+                    st.session_state.step = "choose"
                     st.rerun()
-            with right:
-                if "I didn't hear" in str(error):
-                    if st.button("Try the video interview again"):
-                        st.session_state.step = "choose"
-                        st.rerun()
-                elif st.button("Use text mode"):
-                    st.session_state.mode = "text"
-                    st.session_state.answers = ["", "", ""]
-                    st.session_state.step = "text"
-                    st.rerun()
-            if "I didn't hear" not in str(error):
-                if st.button("Use text mode", key="score_text_fallback"):
-                    st.session_state.mode = "text"
-                    st.session_state.answers = ["", "", ""]
-                    st.session_state.step = "text"
-                    st.rerun()
+            elif st.button("Use text mode"):
+                st.session_state.mode = "text"
+                st.session_state.step = "text"
+                st.rerun()
             return
     else:
         conversation = build_text_conversation()
+    banner.markdown(
+        '<div class="done" role="status"><span class="msr" aria-hidden="true">check</span>'
+        "<h2>You did it!</h2><p>Your practice interview is complete. Let's see how you performed.</p></div>",
+        unsafe_allow_html=True,
+    )
     try:
         with st.spinner("Scoring your answers..."):
             result = score_interview(
@@ -510,70 +451,109 @@ def show_scoring_screen():
     st.rerun()
 
 
-def show_scorecard_screen():
-    # Display the saved scorecard and offer a fresh interview.
-    st.title("Your interview scorecard")
-    st.write(f"{st.session_state.name} · {st.session_state.role}")
-    result = st.session_state.result
+@st.dialog("Start a new interview?")
+def confirm_restart():
+    st.write("This scorecard will be cleared. It cannot be brought back.")
     left, right = st.columns(2)
-    with left:
-        st.metric("Interview score", f"{result['interview_score']} / 100")
-    with right:
-        st.metric("Resume fit for this role", f"{result['resume_fit_percent']}%")
-    video = st.session_state.mode == "video"
-    names = [f"Q{i + 1} · {a['score']}/10" for i, a in enumerate(result["answers"])]
-    names += ["Skills", "Next project"] + (["Integrity"] if video else [])
-    tabs = st.tabs(names)
-    for tab, answer in zip(tabs, result["answers"]):
-        with tab:
-            st.markdown(f"**{answer['question']}**")
-            st.write(f"What you said: {answer['summary']}")
-            st.write("What was missing:" if answer["missing"] else "Nothing important was missing.")
-            for missing in answer["missing"]:
-                st.write(f"- {missing}")
-    count = len(result["answers"])
-    with tabs[count]:
-        st.write("Skills missing from your resume:")
-        for skill in result["missing_skills"]:
-            st.write(f"- {skill}")
-    with tabs[count + 1]:
-        st.info(result["project_idea"])
-    if video:
-        with tabs[count + 2]:
-            violations = st.session_state.get("violations", [])
-            if violations:
-                st.warning(f"{len(violations)} warning(s) recorded during the interview.")
-                for entry in violations:
-                    st.write(f"- {entry}")
-            else:
-                st.write("No tab or window switching was recorded.")
-    if st.button("Start a new interview", type="primary"):
+    if left.button("Keep scorecard", use_container_width=True):
+        st.rerun()
+    if right.button("Start again", type="primary", use_container_width=True):
         clear_session()
         st.rerun()
 
 
-def show_stage_art(step):
-    # One animated picture and a short tip for each part of the interview.
-    drawing, note = {
-        "name": (WAVE, "Start with your name."),
-        "role": (TARGET, "Tell us the role you are aiming for."),
-        "resume": (UPLOAD, "Your resume shapes the questions you are asked."),
-        "choose": (CHOICE, "Speak your answers or type them."),
-        "video": (WEBCAM, "Find a quiet spot and look at the camera."),
-        "text": (TYPING, "Name the problem, what you did and the result."),
-        "scoring": (SEARCH, "Reading through your answers."),
-        "scorecard": (TROPHY, "Use the gaps to plan your next practice."),
-    }[step]
-    picture = image(drawing, 300, 300, "", "art-img")
+def show_scorecard_screen():
+    # Show only what the scorer returned.
+    result = st.session_state.result
+    video = st.session_state.mode == "video"
+    answers = result["answers"]
+    answered = sum(a["summary"] != "Not answered." for a in answers)
+    st.title("Your interview scorecard", anchor=False)
     st.markdown(
-        f'<div class="stage-art">{picture}<p class="stage-note">{note}</p></div>',
+        f'<p class="lead">{html.escape(st.session_state.name)} · {html.escape(st.session_state.role)} · '
+        f'{"Video" if video else "Text"} interview · {answered} of 3 answered</p>',
         unsafe_allow_html=True,
     )
+    best = max(range(3), key=lambda i: answers[i]["score"])
+    weakest = min(range(3), key=lambda i: answers[i]["score"])
+    highlights = (
+        f"<p><b>Highest scoring answer:</b> question {best + 1}</p>"
+        f"<p><b>Most room to improve:</b> question {weakest + 1}</p>"
+        if answers[best]["score"] != answers[weakest]["score"] else ""
+    )
+    st.markdown(
+        '<div class="rings">'
+        + score_ring(result["interview_score"], "Interview score", "out of 100")
+        + score_ring(result["resume_fit_percent"], "Resume fit for this role", "percent")
+        + f'<div class="highlights">{highlights}<p class="note">AI feedback to practise with, not a hiring decision.</p></div></div>',
+        unsafe_allow_html=True,
+    )
+    st.subheader("Question by question", anchor=False)
+    typed = st.session_state.get("answers", ["", "", ""])
+    for number, answer in enumerate(answers):
+        with st.expander(f"Question {number + 1} · {answer['score']} / 10", expanded=number == 0):
+            st.markdown(f"**{answer['question']}**")
+            st.markdown(
+                f'<div class="bar-score"><span style="--to:{answer["score"] * 10}%"></span></div>',
+                unsafe_allow_html=True,
+            )
+            if not video and typed[number]:
+                st.markdown("**Your answer**")
+                st.text(typed[number])
+            st.markdown("**In short**")
+            st.write(answer["summary"])
+            st.markdown("**What was missing**" if answer["missing"] else "**Nothing important was missing.**")
+            for missing in answer["missing"]:
+                st.write(f"- {missing}")
+    left, right = st.columns(2)
+    with left, st.container(key="card_skills"):
+        st.markdown("**Skills missing from your resume**")
+        st.markdown(
+            '<ul class="chips-info">' + "".join(f"<li>{html.escape(s)}</li>" for s in result["missing_skills"]) + "</ul>",
+            unsafe_allow_html=True,
+        )
+    with right, st.container(key="card_project"):
+        st.markdown("**A project to build next**")
+        st.write(result["project_idea"])
+    if video:
+        violations = st.session_state.get("violations", [])
+        if violations:
+            st.warning(f"{len(violations)} warning(s) recorded during the interview: " + "; ".join(violations))
+        else:
+            st.caption("No tab or window switching was recorded.")
+    with st.container(horizontal=True, key="q_actions"):
+        if st.button("Start a new interview", type="primary"):
+            confirm_restart()
+        if st.button("Return home"):
+            st.query_params.clear()
+            st.rerun()
+
+
+# The drawing, headline and line of help for each part of the journey.
+STAGE_ART = {
+    "name": ("welcome", "Every great career starts somewhere.", "Let's get to know you and shape your practice interview."),
+    "role": ("career", "Let's aim for your dream role.", "Your target role decides what the questions are about."),
+    "resume": ("resume", "Your experience tells your story.", "Upload your resume so the questions can focus on your own work."),
+    "choose": ("choose", "Your interview. Your way.", "Speak your answers or type them. Both use the same questions."),
+    "text": ("practice", "Take your time.", "A specific example beats a long answer."),
+    "scoring": ("scanning", "Reading through your answers.", "This takes a few seconds."),
+    "scorecard": ("feedback", "Every interview makes you better.", "See what was missing and practise it next."),
+}
+
+
+def show_stage_art(step):
+    scene, title, text = STAGE_ART[step]
+    if step == "scorecard" and st.session_state.result["interview_score"] >= 70:
+        scene = "confidence"
+    slot = st.empty()
+    slot.markdown(scene_html(scene), unsafe_allow_html=True)
+    st.markdown(f'<div class="stage-copy"><h2>{title}</h2><p>{text}</p></div>', unsafe_allow_html=True)
+    return slot
 
 SCREENS = {
     "name": show_name_screen,
     "role": show_role_screen,
-    "resume": show_resume_screen,
+    "resume": show_upload_step,
     "choose": show_choose_screen,
     "video": show_video_screen,
     "text": show_text_screen,
@@ -586,10 +566,19 @@ apply_dashboard_styles()
 show_topbar()
 
 with st.container(key="stage"):
-    picture_side, task_side = st.columns([1, 1.25], gap="large")
-    with picture_side:
-        show_stage_art(st.session_state.step)
-    with task_side:
-        SCREENS[st.session_state.step]()
+    step = st.session_state.step
+    ART_SLOT = None
+    if step == "video":
+        # No drawing here: the interview gets the whole page.
+        with st.container(key="workspace"):
+            show_video_screen()
+    else:
+        picture_side, task_side = st.columns([2, 3], gap="large")
+        with picture_side:
+            ART_SLOT = show_stage_art(step)
+        # The chat steps share one box; later screens get their own, so none leaves traces.
+        screen = "chat" if step in ("name", "role") else step
+        with task_side, st.container(key=f"screen_{screen}"):
+            SCREENS[step]()
 
 page_helper()
