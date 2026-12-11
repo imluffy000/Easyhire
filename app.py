@@ -13,7 +13,7 @@ from avatar import create_interviewer, get_conversation_text, get_minutes_left
 from auth import render_login, render_signup
 from utils import clean_one_line, read_resume
 from landing import render_landing
-from theme import apply_theme
+from theme import apply_theme, page_helper
 
 st.set_page_config(
     page_title="Easyhire",
@@ -60,11 +60,15 @@ def apply_dashboard_styles():
         .steps li.now { border-color:var(--pine); color:var(--ink) !important; font-weight:700; }
         .intro, .minutes { color:var(--muted) !important; margin:0; }
         .minutes { font-size:14px !important; }
-        .msg { display:flex; margin:4px 0; }
+        .st-key-chatlog { max-height:max(220px, calc(100vh - 470px)); overflow-y:auto; flex-wrap:nowrap !important; gap:6px; padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; scroll-behavior:smooth; }
+        .st-key-chatlog > * { flex-shrink:0; }
+        .st-key-chatlog [data-testid="stMarkdownContainer"] { margin-bottom:0; }
+        .msg { display:flex; gap:10px; align-items:flex-end; animation:arrive .25s ease-out; }
         .msg.me { justify-content:flex-end; }
-        .bubble { max-width:82%; padding:12px 16px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); line-height:1.55; }
-        .msg.me .bubble { background:var(--pine-tint); border-color:var(--pine-tint); }
-        .who { display:block; margin-bottom:2px; color:var(--pine); font-size:13px; font-weight:700; }
+        .face { flex:0 0 32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--pine); color:#fff; font-size:14px; font-weight:600; }
+        .bubble { max-width:80%; padding:10px 14px; border-radius:14px 14px 14px 4px; background:var(--sunken); font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
+        .msg.me .bubble { border-radius:14px 14px 4px 14px; background:var(--pine); color:#fff; }
+        @keyframes arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
         [data-testid="stChatInput"] { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
         [data-testid="stChatInput"]:focus-within { border-color:var(--pine); }
         [data-testid="stChatInput"] > div { background:var(--surface); border:0; }
@@ -141,10 +145,10 @@ def show_hero():
 
 
 def priya_html(body):
-    # One message from the interview coordinator.
+    # One message from Priya, the interview coordinator.
     return (
-        '<div class="msg"><div class="bubble">'
-        '<span class="who">Priya, interview coordinator</span>' + body + "</div></div>"
+        '<div class="msg"><span class="face" title="Priya, interview coordinator">P</span>'
+        '<div class="bubble">' + body + "</div></div>"
     )
 
 
@@ -182,13 +186,14 @@ def show_minutes():
 
 def show_chat():
     # Display chat history in the order it was added.
-    for message in st.session_state.chat:
-        if message["who"] == "assistant":
-            show_priya_message(message["text"])
-        elif message["who"] == "user":
-            st.markdown(user_html(message["text"]), unsafe_allow_html=True)
-        else:
-            st.chat_message(message["who"]).write(message["text"])
+    with st.container(key="chatlog"):
+        for message in st.session_state.chat:
+            if message["who"] == "assistant":
+                show_priya_message(message["text"])
+            elif message["who"] == "user":
+                st.markdown(user_html(message["text"]), unsafe_allow_html=True)
+            else:
+                st.chat_message(message["who"]).write(message["text"])
 
 
 def show_name_screen():
@@ -526,3 +531,5 @@ with st.container(key="stage"):
         show_stage_art(st.session_state.step)
     with task_side:
         SCREENS[st.session_state.step]()
+
+page_helper()

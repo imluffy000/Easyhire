@@ -11,7 +11,7 @@ from pathlib import Path
 import streamlit as st
 
 from art import SCENE, image
-from theme import apply_theme
+from theme import apply_theme, page_helper
 
 
 AUTH_DB_PATH = Path(__file__).with_name("users.db")
@@ -178,6 +178,7 @@ def render_login():
         if st.button("Back to home", key="login_home"):
             st.query_params.clear()
             st.rerun()
+        page_helper()
 
 
 def render_signup():
@@ -222,3 +223,4 @@ def render_signup():
         if st.button("Back to home", key="signup_home"):
             st.query_params.clear()
             st.rerun()
+        page_helper()

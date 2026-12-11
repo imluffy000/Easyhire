@@ -1,6 +1,7 @@
 """Shared design system: one palette, type scale and set of control styles."""
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 BASE_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
@@ -40,6 +41,10 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
 [data-testid="stHeader"] { display:none; }
 [data-testid="stMainBlockContainer"] { max-width:none; padding:0 clamp(24px,6vw,112px) 24px; }
 .art-img { display:block; margin:0 auto; width:100%; height:auto; }
+[data-testid="stElementContainer"]:has(iframe[height="0"]) { position:absolute; width:0; height:0; overflow:hidden; }
+/* Streamlit greys out the previous screen while the next one loads. Hide it instead,
+   after a short delay so quick updates do not flicker. */
+[data-stale="true"] { visibility:hidden !important; transition:visibility 0s linear .15s !important; }
 .wordmark { display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
 .wordmark i { display:inline-block; width:14px; height:14px; background:var(--pine); border-radius:3px; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
@@ -49,3 +54,36 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
 def apply_theme(extra_css=""):
     # Load the shared styles first, then the page's own layout rules.
     st.markdown(f"<style>{BASE_CSS}{extra_css}</style>", unsafe_allow_html=True)
+
+
+PAGE_HELPER = """<script>
+const page = window.parent.document;
+if (!page.getElementById("easyhire-helper")) {
+  // Added to the app page itself, so it keeps working while Streamlit redraws.
+  const script = page.createElement("script");
+  script.id = "easyhire-helper";
+  script.textContent = `(() => {
+    let seen = 0;
+    const live = (el) => el.offsetParent && !el.closest('[data-stale="true"]') && !el.disabled;
+    const tidy = () => {
+      // Jump to the newest message when one arrives.
+      const log = document.querySelector(".st-key-chatlog");
+      const count = document.querySelectorAll(".msg").length;
+      if (log && count !== seen) { seen = count; log.scrollTop = log.scrollHeight; }
+      // Put the cursor in the next empty box, unless the person is using something else.
+      if (document.activeElement !== document.body) return;
+      const fields = document.querySelectorAll(
+        '[data-testid="stChatInput"] textarea, [data-testid="stForm"] input, [data-testid="stTextArea"] textarea');
+      const next = [...fields].find((el) => live(el) && !el.value);
+      if (next) next.focus({ preventScroll: true });
+    };
+    setInterval(tidy, 250);
+  })();`;
+  page.head.appendChild(script);
+}
+</script>"""
+
+
+def page_helper():
+    # Keeps the chat scrolled to the newest message and the cursor in the next input.
+    components.html(PAGE_HELPER, height=0)
