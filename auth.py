@@ -10,6 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from art import SCENE, image
 from theme import apply_theme
 
 
@@ -93,29 +94,29 @@ def authenticate_user(email, password):
 def _apply_auth_styles():
     """Lay out the account screens using the shared theme."""
     apply_theme("""
-        [data-testid="stMainBlockContainer"] { max-width:980px; padding:2rem 24px 3rem; }
-        [data-testid="stForm"] { padding:24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
-        .auth-intro { padding-top:48px; }
-        [data-testid="stMain"] .auth-intro h2 { font-size:34px; line-height:1.2; margin:0 0 16px; }
-        .auth-intro p, .auth-intro li { color:var(--muted) !important; }
-        @media (max-width:700px) { .auth-intro { padding-top:16px; } }
+        [data-testid="stMainBlockContainer"] { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding-top:20px; }
+        [data-testid="stMainBlockContainer"] > div { flex:0 0 auto; }
+        [data-testid="stForm"] { padding:20px 24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+        [data-testid="stMain"] .auth-intro h2 { font-size:clamp(26px,4.4vh,40px); line-height:1.2; margin:clamp(12px,3vh,32px) 0 8px; }
+        .auth-intro p { color:var(--muted) !important; margin:0; }
+        .auth-intro .art-img { max-width:560px; max-height:40vh; margin-top:clamp(8px,2vh,24px); }
+        [data-testid="stMain"] h1 { font-size:clamp(24px,3.6vh,30px); }
+        @media (max-width:640px) { .auth-intro .art-img { display:none; } }
     """)
 
 
 def _show_auth_intro(is_signup):
-    """Show the brand and a short note about what the account is for."""
+    """Show the brand, a short note and the interview illustration."""
     title = "Set up your practice space." if is_signup else "Pick up where you left off."
     detail = (
         "An account takes a minute. Then you can start an interview straight away."
         if is_signup
         else "Sign in to practise with questions written for your role and resume."
     )
+    picture = image(SCENE, 520, 390, "An interviewer and a candidate talking across a desk", "art-img")
     st.markdown(
         '<a class="wordmark" href="?" target="_self"><i></i>Easyhire</a>'
-        f'<div class="auth-intro"><h2>{title}</h2><p>{detail}</p>'
-        "<ul><li>Questions based on your own resume</li>"
-        "<li>Video or typed answers</li>"
-        "<li>Written feedback on each answer</li></ul></div>",
+        f'<div class="auth-intro"><h2>{title}</h2><p>{detail}</p>{picture}</div>',
         unsafe_allow_html=True,
     )
 
@@ -169,9 +170,10 @@ def render_login():
                 if account_email:
                     _enter_interview(account_email)
                 st.error("The email or password is incorrect.")
-        if st.button("Create an account", use_container_width=True):
+        first, second = st.columns(2)
+        if first.button("Create an account", use_container_width=True):
             _open_view("signup")
-        if st.button("Try without an account", use_container_width=True):
+        if second.button("Try without an account", use_container_width=True):
             _start_demo()
         if st.button("Back to home", key="login_home"):
             st.query_params.clear()
@@ -190,10 +192,11 @@ def render_signup():
         with st.form("signup_form"):
             name = st.text_input("Full name")
             email = st.text_input("Email address")
-            password = st.text_input(
+            first, second = st.columns(2)
+            password = first.text_input(
                 "Password (8+ characters)", type="password"
             )
-            confirmation = st.text_input(
+            confirmation = second.text_input(
                 "Confirm password", type="password"
             )
             submitted = st.form_submit_button(
@@ -211,9 +214,10 @@ def render_signup():
                     st.error("Account creation is temporarily unavailable. Please try again.")
                 else:
                     _enter_interview(account_email)
-        if st.button("Already have an account? Log in", use_container_width=True):
+        first, second = st.columns(2)
+        if first.button("Already have an account? Log in", use_container_width=True):
             _open_view("login")
-        if st.button("Try without an account", use_container_width=True):
+        if second.button("Try without an account", use_container_width=True):
             _start_demo()
         if st.button("Back to home", key="signup_home"):
             st.query_params.clear()

@@ -3,13 +3,13 @@
 import streamlit as st
 
 BASE_CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 :root {
   --paper:#f7f5f0; --surface:#ffffff; --sunken:#efece4;
   --ink:#1f2724; --muted:#56605b; --line:#dcd7cc;
   --pine:#1f5c4a; --pine-dark:#17463a; --pine-tint:#e6efea;
   --clay:#9a4a22; --clay-tint:#f6e9e1;
-  --serif:"Source Serif 4",Georgia,serif; --sans:"Source Sans 3",system-ui,sans-serif;
+  --serif:"Poppins",system-ui,sans-serif; --sans:"Poppins",system-ui,sans-serif;
   --radius:8px;
 }
 html, body, [class*="st-"], button, input, textarea { font-family:var(--sans); }
@@ -37,6 +37,9 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
 [data-testid="stAlert"] { border:1px solid var(--line); border-left:3px solid var(--clay); border-radius:var(--radius); background:var(--clay-tint); }
 [data-testid="stAlert"] * { color:var(--ink) !important; }
 [data-testid="stAlertContainer"] { background:transparent !important; }
+[data-testid="stHeader"] { display:none; }
+[data-testid="stMainBlockContainer"] { max-width:none; padding:0 clamp(24px,6vw,112px) 24px; }
+.art-img { display:block; margin:0 auto; width:100%; height:auto; }
 .wordmark { display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
 .wordmark i { display:inline-block; width:14px; height:14px; background:var(--pine); border-radius:3px; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }

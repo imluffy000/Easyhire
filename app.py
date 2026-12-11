@@ -7,6 +7,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
+from art import RESUME, SCENE, SCORE, VOICE, image
 from ai_helpers import make_questions, score_interview
 from avatar import create_interviewer, get_conversation_text, get_minutes_left
 from auth import render_login, render_signup
@@ -43,12 +44,13 @@ if (
     st.stop()
 
 def apply_dashboard_styles():
-    # A single centred column for the interview, with wider video and results screens.
-    wide = st.session_state.get("step") in ("video", "text", "scorecard")
+    # Full-width screen: an illustration on the left and the current task on the right.
     apply_theme(
-        f":root {{ --column:{860 if wide else 640}px; }}"
         """
-        [data-testid="stMainBlockContainer"] { max-width:var(--column); padding:0 20px 7rem; }
+        .stage-note { text-align:center; margin:8px auto 0; max-width:26em; color:var(--muted) !important; }
+        .stage-art .art-img { max-height:52vh; max-width:560px; }
+        .st-key-stage { padding-top:clamp(8px,4vh,48px); }
+        @media (max-width:640px) { .stage-art { display:none; } }
         .st-key-cardhead { padding:18px 0 14px; border-bottom:1px solid var(--line); margin-bottom:8px; }
         .card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
         .account { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
@@ -63,15 +65,13 @@ def apply_dashboard_styles():
         .bubble { max-width:82%; padding:12px 16px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); line-height:1.55; }
         .msg.me .bubble { background:var(--pine-tint); border-color:var(--pine-tint); }
         .who { display:block; margin-bottom:2px; color:var(--pine); font-size:13px; font-weight:700; }
-        [data-testid="stBottom"], [data-testid="stBottom"] > div { background:var(--paper); }
-        [data-testid="stBottomBlockContainer"] { max-width:var(--column); padding:10px 20px 20px; }
         [data-testid="stChatInput"] { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
         [data-testid="stChatInput"]:focus-within { border-color:var(--pine); }
         [data-testid="stChatInput"] > div { background:var(--surface); border:0; }
         [data-testid="stFileUploader"] section { border:1px dashed var(--muted); border-radius:var(--radius); background:var(--surface); }
         [data-testid="stFileUploader"] section * { color:var(--ink); }
         [data-testid="stMetric"] { padding:18px 20px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
-        [data-testid="stMetricValue"] { font-family:var(--serif); color:var(--pine-dark); }
+        [data-testid="stMetricValue"], [data-testid="stMain"] [data-testid="stMetricValue"] * { font-size:34px !important; font-weight:600; color:var(--pine-dark) !important; line-height:1.25; }
         [data-testid="stExpander"] details { border:1px solid var(--line) !important; border-radius:var(--radius); background:var(--surface); }
         """
     )
@@ -369,7 +369,7 @@ def show_text_screen():
         answers.append(
             st.text_area(
                 f"Answer {index + 1}",
-                height=150,
+                height=80,
                 placeholder="Type your answer here",
                 label_visibility="collapsed",
                 key=f"text_answer_{index}",
@@ -486,23 +486,43 @@ def show_scorecard_screen():
         st.rerun()
 
 
+def show_stage_art(step):
+    # One animated picture and a short tip for each part of the interview.
+    drawing, width, height, note = {
+        "name": (SCENE, 520, 390, "Start with your name and the role you want."),
+        "role": (SCENE, 520, 390, "Start with your name and the role you want."),
+        "resume": (RESUME, 96, 96, "Your resume shapes the questions you are asked."),
+        "choose": (VOICE, 96, 96, "Speak your answers or type them."),
+        "video": (SCENE, 520, 390, "Find a quiet spot and look at the camera."),
+        "text": (RESUME, 96, 96, "Name the problem, what you did and the result."),
+        "scoring": (SCORE, 96, 96, "Reading through your answers."),
+        "scorecard": (SCORE, 96, 96, "Use the gaps below to plan your next practice."),
+    }[step]
+    picture = image(drawing, width, height, "", "art-img")
+    st.markdown(
+        f'<div class="stage-art">{picture}<p class="stage-note">{note}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+
+SCREENS = {
+    "name": show_name_screen,
+    "role": show_role_screen,
+    "resume": show_resume_screen,
+    "choose": show_choose_screen,
+    "video": show_video_screen,
+    "text": show_text_screen,
+    "scoring": show_scoring_screen,
+    "scorecard": show_scorecard_screen,
+}
+
 initialise_session()
 apply_dashboard_styles()
 show_topbar()
 
-if st.session_state.step == "name":
-    show_name_screen()
-elif st.session_state.step == "role":
-    show_role_screen()
-elif st.session_state.step == "resume":
-    show_resume_screen()
-elif st.session_state.step == "choose":
-    show_choose_screen()
-elif st.session_state.step == "video":
-    show_video_screen()
-elif st.session_state.step == "text":
-    show_text_screen()
-elif st.session_state.step == "scoring":
-    show_scoring_screen()
-elif st.session_state.step == "scorecard":
-    show_scorecard_screen()
+with st.container(key="stage"):
+    picture_side, task_side = st.columns([1, 1.25], gap="large")
+    with picture_side:
+        show_stage_art(st.session_state.step)
+    with task_side:
+        SCREENS[st.session_state.step]()
