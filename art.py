@@ -94,25 +94,34 @@ SCORE = """
 <path class="draw" fill="none" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M22 28l8 8 16-17"/>
 """
 
-# Log in: a door standing open.
-DOOR = """
-<circle class="tint" cx="100" cy="100" r="92"/>
-<rect class="ink" x="62" y="42" width="76" height="120" rx="6"/>
-<path class="blue" d="M68 48h44l-6 112H68z"/>
-<circle class="paper" cx="96" cy="106" r="5"/>
-<g class="float"><path class="line" style="stroke:#60a5fa" d="M128 104h46m-16-16 16 16-16 16"/></g>
-<rect class="ink" x="40" y="160" width="120" height="6" rx="3"/>
+# Account screens, left side: someone practising on a laptop, sitting on a stack of blocks.
+LEARNER = """
+<path class="line" style="stroke-width:2.5" d="M0 296h300"/>
+<rect x="52" y="226" width="66" height="70" fill="#fff" stroke="#0f172a" stroke-width="2.5"/>
+<rect x="118" y="208" width="66" height="88" fill="#bfdbfe" stroke="#0f172a" stroke-width="2.5"/>
+<path class="line draw" style="stroke-width:2.5" d="M70 280c14-4 24-14 28-30m-12 6 12-8 4 14"/>
+<g class="nod">
+  <path class="ink" d="M104 96c-22-2-30 12-24 22-10 6-2 18 8 14 8-2 12-10 16-16z"/>
+  <circle cx="124" cy="116" r="19" fill="#fff" stroke="#0f172a" stroke-width="2.5"/>
+  <path class="ink" d="M105 114c0-28 40-28 39-4-14 1-24-4-28-11-2 7-6 12-11 15z"/>
+  <path class="ink" d="M104 140c22-12 44-2 46 16l-6 40h-48c-4-24-2-44 8-56z"/>
+  <path class="line" style="stroke-width:7" d="M136 160l18 22 24-6"/>
+</g>
+<path fill="#fff" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" d="M98 196h74c14 0 20 10 22 24l12 62h-18l-18-58c-30 4-60 0-74-6-10-6-8-22 2-22z"/>
+<path class="ink" d="M186 282h24c8 0 14 6 14 12h-38z"/>
+<path class="line blue" style="stroke:#1d4ed8;stroke-width:6" d="M158 182h34l16-40"/>
+<path class="line blink" style="stroke-width:3" d="M92 70l8 14M118 62v16M146 70l-10 14"/>
 """
 
-# Sign up: a new profile card.
-PROFILE = """
-<circle class="tint" cx="100" cy="100" r="92"/>
+# Account screens, right side: progress, bar by bar.
+PROGRESS = """
+<path class="line" style="stroke-width:2.5" d="M0 296h300"/>
+<rect class="bar" x="70" y="176" width="78" height="120" fill="#fff" stroke="#0f172a" stroke-width="2.5"/>
+<rect class="bar" style="animation-delay:.4s" x="148" y="126" width="78" height="170" fill="#bfdbfe" stroke="#0f172a" stroke-width="2.5"/>
 <g class="float">
-  <rect class="paper" x="46" y="44" width="108" height="118" rx="10"/>
-  <circle class="blue" cx="100" cy="82" r="20"/>
-  <path class="rule" d="M68 118h64M78 134h44"/>
+  <path fill="#fff" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" d="M196 92c-4-18 18-28 30-16 6-22 42-18 40 6 18-2 24 24 4 28h-62c-16 0-22-14-12-18z"/>
 </g>
-<g class="pop"><circle class="sky" cx="152" cy="52" r="20"/><path class="line" style="stroke:#fff" d="M152 43v18m-9-9h18"/></g>
+<path class="line blink" style="stroke:#1d4ed8;stroke-width:3" d="M84 140l-12-10M110 128v-18M136 140l12-10"/>
 """
 
 # Name: a waving hand.

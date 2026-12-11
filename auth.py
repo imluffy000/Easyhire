@@ -10,7 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from art import DOOR, PROFILE, image
+from art import LEARNER, PROGRESS, image
 from theme import apply_theme, page_helper
 
 
@@ -92,43 +92,50 @@ def authenticate_user(email, password):
 
 
 def _apply_auth_styles():
-    """Lay out the account screens using the shared theme."""
+    """A soft page with one white card between two drawings."""
     apply_theme("""
-        [data-testid="stMainBlockContainer"] { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding-top:8px; padding-bottom:4px; }
-        [data-testid="stMainBlockContainer"] > div { flex:0 0 auto; }
-        [data-testid="stMain"] .auth-intro h2 { font-size:clamp(26px,4.4vh,40px); line-height:1.2; margin:clamp(12px,3vh,32px) 0 8px; }
-        .auth-intro p { color:var(--muted) !important; margin:0; }
-        .auth-intro .art-img { max-width:300px; max-height:36vh; margin-top:clamp(8px,2vh,24px); }
-        [data-testid="stMain"] h1 { font-size:clamp(24px,3.6vh,30px); }
-        @media (max-width:640px) {
-            [data-testid="stMainBlockContainer"] { min-height:0; justify-content:flex-start; padding:16px 20px; }
-            [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] { gap:8px; }
-            [data-testid="stMainBlockContainer"] [data-testid="stHorizontalBlock"] { gap:8px; }
-            [data-testid="stForm"] [data-testid="stVerticalBlock"] { gap:6px; }
-            [data-testid="stForm"] [data-testid="stWidgetLabel"] { min-height:0; margin-bottom:2px; }
-            [data-testid="stForm"] [data-testid="stWidgetLabel"] p { font-size:14px; }
-            [data-testid="stMain"] h1 { font-size:22px; }
-            [data-testid="stCaptionContainer"] { margin:6px 0 4px; }
-            [data-testid="stMain"] button { min-height:42px; }
-            .auth-intro, [data-testid="stElementContainer"]:has(style) { display:none; }
-            .wordmark { margin-bottom:4px; }
+        [data-testid="stAppViewContainer"] { background:#f3f6fc; }
+        [data-testid="stMainBlockContainer"] { padding:0 clamp(20px,4vw,64px); }
+        .auth-nav { display:flex; align-items:center; justify-content:space-between; padding:clamp(14px,3vh,28px) 0 clamp(4px,2vh,20px); }
+        .auth-nav a.home { color:var(--ink) !important; font-weight:600; text-decoration:none; padding:8px 0; }
+        .st-key-authcard { background:#fff; border-radius:16px; padding:clamp(20px,3.5vh,36px) 32px; box-shadow:0 18px 50px rgba(15,23,42,.07); }
+        .st-key-authcard [data-testid="stVerticalBlock"] { gap:clamp(8px,1.4vh,14px); }
+        [data-testid="stMain"] .st-key-authcard h1 { font-size:clamp(22px,3.6vh,28px); line-height:1.3; }
+        [data-testid="stMain"] .card-sub { margin:4px 0 6px; color:var(--muted); font-size:14px; }
+        .st-key-authcard [data-baseweb="input"], .st-key-authcard [data-baseweb="base-input"] { background:#f5f7fb !important; border-color:#e5eaf3 !important; }
+        .st-key-authcard [data-baseweb="input"]:focus-within, .st-key-authcard [data-baseweb="input"]:focus-within [data-baseweb="base-input"] { background:#fff !important; border-color:var(--blue) !important; }
+        .st-key-authcard input { min-height:44px; background:transparent !important; }
+        [data-testid="stMain"] .st-key-switch button { min-height:32px; border:0; background:transparent; color:var(--muted); }
+        .st-key-authcard [data-baseweb="input"] div { background:transparent !important; }
+        .auth-art { display:block; width:100%; max-width:340px; margin:0 auto; }
+        [data-testid="stHorizontalBlock"] { align-items:center; }
+        @media (max-width:760px) {
+            [data-testid="stMainBlockContainer"] { padding:0 14px; }
+            [data-testid="stColumn"]:has(.auth-art), [data-testid="stElementContainer"]:has(style) { display:none; }
+            .st-key-authcard { padding:18px; }
+            .auth-nav { padding:12px 4px 4px; }
+            .st-key-authcard [data-testid="stVerticalBlock"] { gap:8px; }
         }
     """)
 
 
-def _show_auth_intro(is_signup):
-    """Show the brand, a short note and the interview illustration."""
-    title = "Set up your practice space." if is_signup else "Pick up where you left off."
-    detail = (
-        "An account takes a minute. Then you can start an interview straight away."
-        if is_signup
-        else "Sign in to practise with questions written for your role and resume."
-    )
-    picture = image(PROFILE if is_signup else DOOR, 200, 200, "", "art-img")
+def _auth_layout():
+    """Draw the top bar and the two side drawings, and return the middle column."""
     st.markdown(
-        '<a class="wordmark" href="?" target="_self"><i></i>Easyhire</a>'
-        f'<div class="auth-intro"><h2>{title}</h2><p>{detail}</p>{picture}</div>',
+        '<div class="auth-nav"><a class="wordmark" href="?" target="_self"><i></i>Easyhire</a>'
+        '<a class="home" href="?" target="_self">Home</a></div>',
         unsafe_allow_html=True,
+    )
+    left, middle, right = st.columns([1, 1.15, 1], gap="medium")
+    left.markdown(image(LEARNER, 300, 300, "", "auth-art"), unsafe_allow_html=True)
+    right.markdown(image(PROGRESS, 300, 300, "", "auth-art"), unsafe_allow_html=True)
+    return middle
+
+
+def _field(label, icon, **options):
+    """One input with an icon. The label is hidden on screen but still read aloud."""
+    return st.text_input(
+        label, placeholder=label, icon=f":material/{icon}:", label_visibility="collapsed", **options
     )
 
 
@@ -158,20 +165,13 @@ def _enter_interview(email):
 def render_login():
     """Render the login form and validate credentials against saved accounts."""
     _apply_auth_styles()
-    left, right = st.columns([1, 1], gap="large")
-    with left:
-        _show_auth_intro(False)
-    with right:
+    with _auth_layout(), st.container(key="authcard"):
         st.title("Welcome back")
-        st.caption("Sign in to your Easyhire account.")
+        st.markdown('<p class="card-sub">Log in to continue your practice.</p>', unsafe_allow_html=True)
         with st.form("login_form"):
-            email = st.text_input("Email address")
-            password = st.text_input(
-                "Password", type="password"
-            )
-            submitted = st.form_submit_button(
-                "Log in", type="primary", use_container_width=True
-            )
+            email = _field("Email address", "mail")
+            password = _field("Password", "lock", type="password")
+            submitted = st.form_submit_button("Log in", type="primary", use_container_width=True)
         if submitted:
             try:
                 account_email = authenticate_user(email, password)
@@ -181,39 +181,26 @@ def render_login():
                 if account_email:
                     _enter_interview(account_email)
                 st.error("The email or password is incorrect.")
-        first, second = st.columns(2)
-        if first.button("Create an account", use_container_width=True):
-            _open_view("signup")
-        if second.button("Try without an account", use_container_width=True):
+        if st.button("Try without an account", use_container_width=True):
             _start_demo()
-        if st.button("Back to home", key="login_home"):
-            st.query_params.clear()
-            st.rerun()
-        page_helper()
+        with st.container(key="switch"):
+            if st.button("New here? Create an account", type="tertiary", use_container_width=True):
+                _open_view("signup")
+    page_helper()
 
 
 def render_signup():
     """Render the account creation form and save a new account."""
     _apply_auth_styles()
-    left, right = st.columns([1, 1], gap="large")
-    with left:
-        _show_auth_intro(True)
-    with right:
-        st.title("Create your account")
-        st.caption("It only takes a moment to get started.")
+    with _auth_layout(), st.container(key="authcard"):
+        st.title("Let's start practising")
+        st.markdown('<p class="card-sub">Create an account to continue.</p>', unsafe_allow_html=True)
         with st.form("signup_form"):
-            name = st.text_input("Full name")
-            email = st.text_input("Email address")
-            first, second = st.columns(2)
-            password = first.text_input(
-                "Password (8+ characters)", type="password"
-            )
-            confirmation = second.text_input(
-                "Confirm password", type="password"
-            )
-            submitted = st.form_submit_button(
-                "Create account", type="primary", use_container_width=True
-            )
+            name = _field("Full name", "person")
+            email = _field("Email address", "mail")
+            password = _field("Password (8+ characters)", "lock", type="password")
+            confirmation = _field("Confirm password", "lock", type="password")
+            submitted = st.form_submit_button("Sign up", type="primary", use_container_width=True)
         if submitted:
             if password != confirmation:
                 st.error("Your passwords do not match.")
@@ -226,12 +213,9 @@ def render_signup():
                     st.error("Account creation is temporarily unavailable. Please try again.")
                 else:
                     _enter_interview(account_email)
-        first, second = st.columns(2)
-        if first.button("Already have an account? Log in", use_container_width=True):
-            _open_view("login")
-        if second.button("Try without an account", use_container_width=True):
+        if st.button("Try without an account", use_container_width=True):
             _start_demo()
-        if st.button("Back to home", key="signup_home"):
-            st.query_params.clear()
-            st.rerun()
-        page_helper()
+        with st.container(key="switch"):
+            if st.button("Already have an account? Log in", type="tertiary", use_container_width=True):
+                _open_view("login")
+    page_helper()
