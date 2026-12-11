@@ -10,16 +10,21 @@ import streamlit.components.v1 as components
 
 import conversion
 import guest
-from upload_modal import show_upload_step, window_styles
+import questions
+import shell
+import workspace
+from dashboard import show_dashboard, show_history, show_resumes, show_settings
+from tools_pages import show_ats, show_builder
+from upload_modal import _finish as keep_questions, show_upload_step, window_styles
 from interview_ui import STYLES, portrait_html, scene_html, stepper_html
 from report import STYLES as REPORT_STYLES, show_report
 from avatar import NoAnswers, create_interviewer, get_conversation_messages, get_minutes_left
 from evaluation import evaluate
 from transcript import split_answers
-from auth import render_login, render_signup
+from auth import account_name, render_login, render_signup
 from utils import clean_one_line
 from landing import render_landing
-from theme import apply_theme, page_helper
+from theme import apply_theme, nav_buttons, page_helper
 
 st.set_page_config(
     page_title="Easyhire",
@@ -32,7 +37,23 @@ secure_interview = components.declare_component(
 )
 
 
+PUBLIC_PAGES = {"ats": show_ats, "builder": show_builder}
+ACCOUNT_PAGES = {"dashboard": show_dashboard, "resumes": show_resumes, "history": show_history, "settings": show_settings}
+
 view = st.query_params.get("view")
+if view in ("interview", "ats", "builder"):
+    # Remembered so that logging in comes back to the same piece of work.
+    st.session_state.last_view = view
+if view in PUBLIC_PAGES:
+    PUBLIC_PAGES[view]()
+    st.stop()
+if view in ACCOUNT_PAGES:
+    if st.session_state.get("authenticated_email"):
+        ACCOUNT_PAGES[view]()
+    else:
+        st.session_state.return_to = view
+        render_login()
+    st.stop()
 if view == "login":
     render_login()
     st.stop()
@@ -48,6 +69,7 @@ if (
     st.query_params.get("demo") != "1"
     and not st.session_state.get("authenticated_email")
 ):
+    st.session_state.return_to = "interview"
     render_login()
     st.stop()
 
@@ -68,6 +90,8 @@ def clear_session():
     account_email = st.session_state.get("authenticated_email")
     guest_token = st.session_state.get("guest_token")
     asked_before = st.session_state.get("asked_before", [])
+    # The resume and job description belong to the person, not to one interview.
+    saved = st.session_state.get(workspace.KEY)
     for key in list(st.session_state.keys()):
         del st.session_state[key]
     if account_email:
@@ -75,6 +99,8 @@ def clear_session():
     if guest_token:
         st.session_state.guest_token = guest_token
     st.session_state.asked_before = asked_before
+    if saved:
+        st.session_state[workspace.KEY] = saved
     st.session_state.step = "name"
     st.session_state.chat = [
         {
@@ -96,9 +122,9 @@ def show_topbar():
     # Brand, session status, navigation and the person's place in the four stages.
     account_email = st.session_state.get("authenticated_email")
     step = st.session_state.get("step")
-    current = {"name": 0, "role": 0, "resume": 1, "choose": 2, "video": 2, "text": 2}.get(step, 3)
+    current = {"name": 0, "role": 0, "prepare": 1, "resume": 1, "choose": 2, "video": 2, "text": 2}.get(step, 3)
     status = {
-        "name": "Getting to know you", "role": "Getting to know you", "resume": "Preparing",
+        "name": "Getting to know you", "role": "Getting to know you", "resume": "Preparing", "prepare": "Preparing",
         "choose": "Questions ready", "video": "Video interview", "text": "Text interview",
         "scoring": "Scoring", "scorecard": "Results",
     }[step]
@@ -112,9 +138,9 @@ def show_topbar():
             )
             if step in PREVIOUS_STEP:
                 st.button("Back", key="topbar_back", icon=":material/arrow_back:", type="tertiary", on_click=go_back)
-            if st.button("Home", key="topbar_home", icon=":material/home:", type="tertiary"):
-                st.query_params.clear()
-                st.rerun()
+            home = "Dashboard" if account_email else "Home"
+            st.button(home, key="topbar_home", icon=":material/home:", type="tertiary",
+                      on_click=workspace.go, args=("dashboard" if account_email else "home",))
             st.markdown(
                 f'<span class="account">{html.escape(account_email or "Guest")}</span>',
                 unsafe_allow_html=True,
@@ -122,6 +148,7 @@ def show_topbar():
             )
             if account_email and st.button("Log out", key="topbar_logout", icon=":material/logout:", type="tertiary"):
                 clear_session()
+                workspace.clear()
                 st.session_state.pop("authenticated_email", None)
                 st.query_params.clear()
                 st.query_params["view"] = "login"
@@ -132,6 +159,7 @@ def show_topbar():
 # Where Back leads, and how much of the conversation is kept on the way there.
 PREVIOUS_STEP = {
     "role": ("name", 1),
+    "prepare": ("role", 3),
     "resume": ("role", 3),
     "choose": ("resume", 5),
     "video": ("choose", None),
@@ -216,6 +244,9 @@ def show_name_screen():
             st.error("Please type your name so I know what to call you.")
             return
         st.session_state.name = clean_one_line(submitted, 40)
+        if st.session_state.get("from_workspace"):
+            workspace.start_interview(st.session_state.name)
+            st.rerun()
         st.session_state.chat.append({"who": "user", "text": st.session_state.name})
         st.session_state.chat.append(
             {
@@ -260,6 +291,37 @@ def show_role_screen():
             return
         choose_role(submitted)
         st.rerun()
+
+
+def show_prepare_screen():
+    # Questions from the resume and job already given elsewhere, with no second upload.
+    st.title("Preparing your questions", anchor=False)
+    st.markdown(
+        '<p class="lead">Using the resume and job description you already added.</p>', unsafe_allow_html=True,
+    )
+    show_chat()
+    error = st.session_state.get("prepare_error")
+    if error:
+        st.error(error)
+        with st.container(horizontal=True):
+            if st.button("Try again", type="primary"):
+                st.session_state.prepare_error = None
+                st.rerun()
+            if st.button("Choose the role and resume myself"):
+                clear_session()
+                st.rerun()
+        return
+    try:
+        with st.spinner("Writing questions for your role..."):
+            st.session_state.interview = questions.generate(
+                st.session_state.role, st.session_state.resume_text, st.session_state.get("asked_before", []),
+                job_description=st.session_state.get("job_description", ""),
+            )
+    except Exception as problem:
+        st.session_state.prepare_error = str(problem)
+        st.rerun()
+    keep_questions()
+    st.rerun()
 
 
 def mode_card(icon, title, text, facts):
@@ -521,6 +583,7 @@ def show_scoring_screen():
         return
     result["asked_count"] = interview.get("asked_count") if mode == "video" else None
     st.session_state.result = result
+    record_interview()
     # A microphone failure must not use up the free interview.
     if not any(item["status"] == "transcription_failed" for item in result["answers"]) or result["answered"]:
         guest.complete()
@@ -539,13 +602,34 @@ def confirm_restart():
         st.rerun()
 
 
+def improve_resume():
+    mine = workspace.data()
+    workspace.set_resume(mine["resume_text"] or st.session_state.get("resume_text", ""),
+                         mine["resume_name"] or "your interview resume")
+    workspace.go("builder")
+
+
+def record_interview():
+    """Keep the finished scorecard in this session's history."""
+    result = st.session_state.result
+    workspace.add_interview({
+        "id": result["interview_id"], "role": st.session_state.role, "name": st.session_state.name,
+        "mode": st.session_state.mode, "score": result["interview_score"],
+        "answered": result["answered"], "total": result["total"], "result": result,
+        "violations": st.session_state.get("violations", []),
+    })
+
+
 def show_results():
     # The scorecard first; the account window only ever sits on top of it.
+    extras = [("Improve my resume", improve_resume)]
+    if not guest.is_guest():
+        extras.append(("Return to dashboard", lambda: workspace.go("dashboard")))
     if guest.is_guest() and guest.completed():
         conversion.offer_once()
-        answered = show_report("Create an account to practise again", conversion.open_window)
+        answered = show_report("Create an account to practise again", conversion.open_window, extras)
     else:
-        answered = show_report("Start a new interview", confirm_restart)
+        answered = show_report("Practise again", confirm_restart, extras)
     conversion.show_window(answered=answered, scorecard=True)
 
 
@@ -553,6 +637,7 @@ def show_results():
 STAGE_ART = {
     "name": ("welcome", "Every great career starts somewhere.", "Let's get to know you and shape your practice interview."),
     "role": ("career", "Let's aim for your dream role.", "Your target role decides what the questions are about."),
+    "prepare": ("scanning", "Using what you have already shared.", "No need to upload your resume again."),
     "resume": ("resume", "Your experience tells your story.", "Upload your resume so the questions can focus on your own work."),
     "choose": ("choose", "Your interview. Your way.", "Speak your answers or type them. Both use the same questions."),
     "text": ("practice", "Take your time.", "A specific example beats a long answer."),
@@ -571,6 +656,7 @@ SCREENS = {
     "name": show_name_screen,
     "role": show_role_screen,
     "resume": show_upload_step,
+    "prepare": show_prepare_screen,
     "choose": show_choose_screen,
     "video": show_video_screen,
     "text": show_text_screen,
@@ -578,6 +664,12 @@ SCREENS = {
 }
 
 initialise_session()
+signed_in_name = account_name(st.session_state.get("authenticated_email"))
+if signed_in_name and st.session_state.step == "name" and not st.session_state.get("name"):
+    # The account already knows who this is.
+    st.session_state.name = signed_in_name
+    st.session_state.step = "role"
+    st.session_state.chat = [{"who": "assistant", "text": f"Hi {signed_in_name}! Which role are you applying for?"}]
 apply_dashboard_styles()
 show_topbar()
 
@@ -585,7 +677,7 @@ guest.remember()
 with st.container(key="stage"):
     step = st.session_state.step
     ART_SLOT = None
-    if step in ("name", "role", "resume") and not guest.may_prepare():
+    if step in ("name", "role", "resume", "prepare") and not guest.may_prepare():
         conversion.show_gate()
     elif step == "scorecard":
         show_results()
@@ -602,4 +694,5 @@ with st.container(key="stage"):
         with task_side, st.container(key=f"screen_{screen}"):
             SCREENS[step]()
 
+nav_buttons()
 page_helper()

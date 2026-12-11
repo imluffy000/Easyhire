@@ -7,6 +7,7 @@ import streamlit as st
 
 import guest
 import questions
+import workspace
 from resume_character import svg
 from utils import read_resume
 
@@ -136,7 +137,9 @@ def _upload_window():
     try:
         # The two messages match the two things that actually happen.
         with status, st.spinner("Reading your resume..."):
-            st.session_state.resume_text = read_resume(uploaded)
+            st.session_state.resume_text = read_resume(uploaded, limit=12000)
+            # The same resume is then ready in the ATS Checker and Resume Builder.
+            workspace.set_resume(st.session_state.resume_text, uploaded.name)
         with status, st.spinner("Writing questions for your role..."):
             st.session_state.interview = questions.generate(
                 st.session_state.role, st.session_state.resume_text, st.session_state.get("asked_before", [])

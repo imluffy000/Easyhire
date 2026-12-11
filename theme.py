@@ -42,13 +42,13 @@ input, textarea { color:var(--ink) !important; font-size:16px !important; }
 [data-testid="stAlert"] * { color:var(--ink) !important; }
 [data-testid="stAlertContainer"] { background:transparent !important; }
 [data-testid="stHeader"] { display:none; }
-[data-testid="stMainBlockContainer"] { max-width:none; padding:0 clamp(24px,6vw,112px) 24px; }
+[data-testid="stMainBlockContainer"] { max-width:none; padding:0 clamp(16px,6vw,112px) 24px; }
 .art-img { display:block; margin:0 auto; width:100%; height:auto; }
 [data-testid="stElementContainer"]:has(iframe[height="0"]) { position:absolute; top:0; left:0; width:0; height:0; overflow:hidden; }
 /* Streamlit greys out the previous screen while the next one loads. Hide it instead,
    after a short delay so quick updates do not flicker. */
 [data-stale="true"] { visibility:hidden !important; transition:visibility 0s linear .15s !important; }
-.wordmark { white-space:nowrap; display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
+.wordmark { min-height:44px; white-space:nowrap; display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink) !important; text-decoration:none !important; }
 .wordmark i { display:inline-block; width:14px; height:14px; background:var(--blue); border-radius:3px; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 """
@@ -74,6 +74,13 @@ ROUTES = {
     "login": {"view": "login"},
     "signup": {"view": "signup"},
     "demo": {"view": "interview", "demo": "1"},
+    "interview": {"view": "interview"},
+    "ats": {"view": "ats"},
+    "builder": {"view": "builder"},
+    "dashboard": {"view": "dashboard"},
+    "resumes": {"view": "resumes"},
+    "history": {"view": "history"},
+    "settings": {"view": "settings"},
 }
 
 
@@ -152,20 +159,39 @@ if (!page.getElementById("easyhire-helper")) {
         }, 30);
       }, 180);
     };
+    const routeOf = (query) => {
+      const view = query.get("view");
+      return view === "interview" && query.get("demo") === "1" ? "demo" : view || "home";
+    };
+    // Escape or a click elsewhere closes the mobile menu.
+    document.addEventListener("click", (event) => {
+      for (const menu of document.querySelectorAll("details.site-menu[open]")) {
+        if (!menu.contains(event.target)) menu.open = false;
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      for (const menu of document.querySelectorAll("details.site-menu[open]")) menu.open = false;
+    });
     document.addEventListener("click", (event) => {
       const link = event.target.closest && event.target.closest('a[href^="?"]');
       if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const query = new URLSearchParams(link.getAttribute("href"));
       const view = query.get("view");
-      const route = view === "interview" ? "demo" : view || "home";
+      const route = routeOf(query);
+      const menu = link.closest("details");
+      if (menu) menu.open = false;
       event.preventDefault();
       if (card() && (view === "login" || view === "signup")) switchMode(view, true);
       else leave(route, link.href);
     }, true);
     window.addEventListener("popstate", () => {
-      const view = new URLSearchParams(location.search).get("view");
+      const query = new URLSearchParams(location.search);
+      const view = query.get("view");
+      const button = find(".st-key-go_" + routeOf(query) + " button");
       if (card() && (view === "login" || view === "signup")) switchMode(view, false);
-      else if (view === "interview" && find(".st-key-go_demo button")) find(".st-key-go_demo button").click();
+      // Pressing the page's own route keeps the session; a reload would lose it.
+      else if (button) button.click();
       else location.reload();
     });
     // Show the "drop it here" pose while a file is dragged over the box.
@@ -229,7 +255,7 @@ if (!page.getElementById("easyhire-helper")) {
       // Put the cursor in the next empty box, unless the person is using something else.
       if (document.activeElement !== document.body) return;
       const fields = document.querySelectorAll(
-        '[data-testid="stChatInput"] textarea, [data-testid="stForm"] input, [data-testid="stTextArea"] textarea');
+        '[data-testid="stChatInput"] textarea, [data-testid="stForm"] input, .st-key-screen_text textarea');
       // On touch screens, opening the keyboard by itself would push a form out of view.
       const touch = window.matchMedia('(pointer: coarse)').matches;
       const next = [...fields].find((el) => live(el) && !el.value && !(touch && el.closest('[data-testid="stForm"]')));

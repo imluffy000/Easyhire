@@ -1,91 +1,81 @@
-"""Public landing page."""
+"""Public homepage."""
 
 import streamlit as st
 
-from art import RESUME, SCORE, VOICE, image
-from interview_art import picture
+from feature_art import art
+from shell import HEADER_CSS, href, public_header
 from theme import apply_theme, nav_buttons, page_helper
 
-LANDING_CSS = """
-[data-testid="stHeader"] { display:none; }
-[data-testid="stMainBlockContainer"] { max-width:none; padding:0; }
+LANDING_CSS = HEADER_CSS + """
+[data-testid="stMainBlockContainer"] { max-width:1280px; margin:0 auto; padding:0 clamp(16px,4vw,48px) 48px; }
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] { gap:0; }
 [data-testid="stMain"] [data-testid="stElementContainer"]:has(style) { display:none; }
-.lp { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; padding:0 clamp(24px,6vw,112px); }
-.lp a { text-decoration:none; }
-.lp-nav { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:clamp(16px,3vh,32px) 0; }
-.lp-nav a.login { color:var(--ink) !important; font-weight:600; padding:10px 0; }
-.lp a.btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 24px; border:1px solid var(--blue); border-radius:var(--radius); background:var(--blue); color:#fff !important; font-weight:600; }
+.hero { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:clamp(24px,5vw,72px); align-items:center; padding:clamp(24px,5vh,56px) 0; }
+[data-testid="stMain"] .hero h1 { font-size:clamp(32px,4.6vw,60px); line-height:1.12; margin:0 0 18px; text-wrap:balance; }
+.hero p { font-size:clamp(16px,1.5vw,20px) !important; color:var(--muted) !important; max-width:32em; margin:0 !important; }
+.hero-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+.lp a.btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border:1px solid var(--blue); border-radius:var(--radius); background:var(--blue); color:#fff !important; font-weight:600; text-decoration:none; transition:background .2s; }
 .lp a.btn:hover { background:var(--blue-dark); }
 .lp a.btn.quiet { background:transparent; color:var(--blue) !important; }
 .lp a.btn.quiet:hover { background:var(--blue-tint); }
-.hero { flex:1; display:grid; grid-template-columns:1.2fr .8fr; gap:clamp(32px,6vw,96px); align-items:center; padding:clamp(24px,5vh,64px) 0; }
-[data-testid="stMain"] .hero h1 { font-size:clamp(34px,min(4.4vw,8vh),68px); line-height:1.1; margin:0 0 clamp(12px,2.5vh,24px); }
-.hero p { font-size:clamp(17px,2.4vh,21px) !important; color:var(--muted) !important; max-width:32em; margin:0 !important; }
-.actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:clamp(20px,4vh,36px); }
-.art { display:flex; flex-direction:column; align-items:center; gap:clamp(8px,2vh,20px); }
-.art img { width:100%; max-width:620px; max-height:43vh; max-height:43dvh; }
-.art .note { width:100%; max-width:560px; background:var(--surface); border-radius:var(--radius); padding:12px 20px; }
-.art .note small { display:block; color:var(--accent); font-weight:700; font-size:14px; }
-.art .note span { font-family:var(--serif); font-size:clamp(17px,2.4vh,21px); }
-.steps-row { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(20px,3vw,48px); list-style:none; margin:0; padding:0 0 clamp(20px,4vh,40px); }
-.steps-row li { display:flex; gap:14px; align-items:center; margin:0 !important; padding:14px 0 0 !important; }
-.steps-row .icon { flex:none; width:clamp(56px,9vh,84px); height:clamp(56px,9vh,84px); }
-.steps-row strong { display:block; font-family:var(--serif); font-size:18px; margin-bottom:2px; }
-.steps-row span { color:var(--muted); font-size:15px; }
+.hero img { display:block; width:100%; max-width:560px; height:auto; margin:0 auto; }
+.features { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(14px,2vw,24px); }
+.feature { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; padding:clamp(16px,2vw,24px); }
+.feature img { display:block; width:100%; max-width:340px; aspect-ratio:440/370; margin:0 auto 12px; }
+.feature small { color:var(--blue); font-weight:700; font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+[data-testid="stMain"] .feature h2 { font-size:21px; margin:4px 0 8px; }
+.feature p { color:var(--muted) !important; font-size:15px !important; margin:0 0 20px !important; }
+.lp .feature a.btn { margin-top:auto; width:100%; }
 @media (max-width:760px) {
-  .hero, .steps-row { grid-template-columns:1fr; }
-  .hero { align-content:center; padding:12px 0; }
-  .art { display:none; }
-  .steps-row { gap:8px; padding-bottom:16px; }
-  .steps-row li { padding-top:8px !important; }
-  .steps-row .icon { width:40px; height:40px; }
-  .steps-row span { display:none; }
+  .hero { grid-template-columns:minmax(0,1fr); gap:20px; padding:24px 0 32px; }
+  .hero img { max-width:min(360px,100%); max-height:38vh; }
+  .hero-actions .btn { flex:1 1 100%; }
+  .features { grid-template-columns:minmax(0,1fr); }
+  .feature img { max-width:280px; }
+}
+@media (min-width:761px) and (max-width:960px) {
+  .features { grid-template-columns:minmax(0,1fr); }
+  .feature { display:grid; grid-template-columns:200px minmax(0,1fr); column-gap:20px; align-items:center; }
+  .feature img { grid-row:1/5; margin:0; }
+  .lp .feature a.btn { width:auto; justify-self:start; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .hero { grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr); padding:16px 0 24px; }
+  .hero img { max-height:70vh; }
 }
 """
 
-LANDING_HTML = """
-<div class="lp">
-<nav class="lp-nav" aria-label="Main">
-<span class="wordmark"><i></i>Easyhire</span>
-<a class="login" href="?view=login" target="_self">Log in</a>
-</nav>
-<section class="hero">
-<div>
-<h1>Practise the interview before it counts.</h1>
-<p>Upload your resume, choose the role you want and answer questions about your own work. Afterwards you get written feedback on each answer.</p>
-<div class="actions">
-<a class="btn" href="?view=signup" target="_self">Create an account</a>
-<a class="btn quiet" href="?view=interview&amp;demo=1" target="_self">Try without an account</a>
-</div>
-</div>
-<div class="art">
-__SCENE__
-<div class="note"><small>Example question</small><span>Tell me about a project you built and one decision you would change.</span></div>
-</div>
-</section>
-<ol class="steps-row" aria-label="How it works">
-<li>__RESUME__<div><strong>1. Share your background</strong><span>Your name, the role and a PDF resume.</span></div></li>
-<li>__VOICE__<div><strong>2. Take the interview</strong><span>Speak with a video interviewer, or type.</span></div></li>
-<li>__SCORE__<div><strong>3. Read your scorecard</strong><span>Feedback, resume fit and a project idea.</span></div></li>
-</ol>
-</div>
-"""
+FEATURES = (
+    ("01", "Analyse", "ATS Checker", "analyse", "ats", "Check my resume",
+     "Compare your resume with a job description and see what is matched, missing and worth fixing."),
+    ("02", "Tailor", "Resume Builder", "tailor", "builder", "Tailor my resume",
+     "Reorganise your own experience around the role, edit every line and download it."),
+    ("03", "Practise", "AI Interview", "practise", "interview", "Start interview",
+     "Answer five questions about the role and your work, by voice or text, then read your feedback."),
+)
+
+
+def landing_html():
+    cards = "".join(
+        f'<article class="feature">{art(scene)}<small>{number} — {verb}</small><h2>{name}</h2><p>{text}</p>'
+        f'<a class="btn quiet" href="{href(route)}" target="_self">{action}</a></article>'
+        for number, verb, name, scene, route, action, text in FEATURES
+    )
+    start = "dashboard" if st.session_state.get("authenticated_email") else "signup"
+    return (
+        f'<div class="lp">{public_header()}<section class="hero"><div>'
+        "<h1>Get ready for the job you want.</h1>"
+        "<p>Match your resume to the role, tailor your application and practise your interview with confidence.</p>"
+        f'<div class="hero-actions"><a class="btn" href="{href(start)}" target="_self">Get started for free</a>'
+        '<a class="btn quiet" href="?view=interview&amp;demo=1" target="_self">Try an interview</a></div></div>'
+        f'<div>{art("journey")}</div></section>'
+        f'<section class="features" aria-label="What you can do">{cards}</section></div>'
+    )
 
 
 def render_landing():
-    """Render the landing page as part of the app, so links stay in the same tab."""
+    """Render the homepage as part of the app, so links stay in the same tab."""
     apply_theme(LANDING_CSS, page="landing")
-    # Markdown treats indented or blank lines as code, so flatten the HTML.
-    html = "".join(line.strip() for line in LANDING_HTML.splitlines())
-    pictures = {
-        "__SCENE__": picture("auth/practice.svg", "Answering an AI mock interview on a laptop"),
-        "__RESUME__": image(RESUME, 96, 96, "", "icon"),
-        "__VOICE__": image(VOICE, 96, 96, "", "icon"),
-        "__SCORE__": image(SCORE, 96, 96, "", "icon"),
-    }
-    for marker, drawing in pictures.items():
-        html = html.replace(marker, drawing)
-    st.markdown(html, unsafe_allow_html=True)
+    st.markdown(landing_html(), unsafe_allow_html=True)
     nav_buttons()
     page_helper()

@@ -245,11 +245,36 @@ def _open_view(view):
     st.rerun()
 
 
+def account_name(email):
+    """The name given at sign-up, or an empty string for a guest."""
+    if not email:
+        return ""
+    _initialize_database()
+    with closing(sqlite3.connect(AUTH_DB_PATH)) as connection:
+        row = connection.execute("SELECT name FROM users WHERE email = ?", (email,)).fetchone()
+    return row[0] if row else ""
+
+
+def _destination():
+    """Back to unfinished work where there is some, otherwise the dashboard."""
+    state = st.session_state
+    wanted = state.pop("return_to", None)
+    if wanted:
+        return wanted
+    if state.get("step") not in (None, "name"):
+        return "interview"
+    last = state.get("last_view")
+    mine = state.get("workspace") or {}
+    if last in ("ats", "builder") and mine.get("resume_text"):
+        return last
+    return "dashboard"
+
+
 def _enter_interview(email):
     """Save the authenticated account in this browser session."""
     st.session_state.authenticated_email = email
-    st.query_params.clear()
-    st.query_params["view"] = "interview"
+    # A guest's interview carries on under the account that was just used.
+    st.query_params.from_dict({"view": _destination()})
     st.rerun()
 
 

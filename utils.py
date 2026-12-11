@@ -25,7 +25,7 @@ def get_key(name):
     return value
 
 
-def read_resume(uploaded_file):
+def read_resume(uploaded_file, limit=6000):
     # Read a PDF safely and return a useful amount of resume text.
     name = getattr(uploaded_file, "name", "")
     if not name.lower().endswith(".pdf"):
@@ -47,7 +47,7 @@ def read_resume(uploaded_file):
             "I couldn't find any text in this PDF. It may be a scanned picture. "
             "Please upload a PDF where you can select and copy the text."
         )
-    return text[:6000]
+    return text[:limit]
 
 
 def clean_one_line(text, max_length):
