@@ -28,10 +28,13 @@ def stepper_html(current):
             f'<li class="{state}"{mark}><span class="msr" aria-hidden="true">{symbol}</span>'
             f"<span>{label}</span></li>"
         )
+    # One past the last step means the whole interview is finished.
+    number = min(current, len(STEPS) - 1) + 1
+    label = "Complete" if current >= len(STEPS) else STEPS[current][0]
     return (
         f'<ol class="steps" aria-label="Progress">{"".join(items)}</ol>'
-        f'<p class="step-count">Step {current + 1} of 4 — {STEPS[current][0]}</p>'
-        f'<div class="step-bar" aria-hidden="true"><span style="width:{(current + 1) * 25}%"></span></div>'
+        f'<p class="step-count">Step {number} of 4 — {label}</p>'
+        f'<div class="step-bar" aria-hidden="true"><span style="width:{number * 25}%"></span></div>'
     )
 
 
@@ -186,5 +189,40 @@ STYLES = """
     .st-key-stage [data-testid="stElementContainer"]:has(.stage-copy), .st-key-stage [data-testid="stElementContainer"]:has(.intro), .st-key-stage [data-testid="stElementContainer"]:has(.minutes) { display:none; }
     .st-key-stage [data-testid="stVerticalBlock"] { gap:10px; }
     [data-testid="stMain"] .st-key-chips [data-testid="stButton"] button { min-height:44px; }
+}
+"""
+
+# Added for signed-in people, whose interview sits beside the sidebar (see shell.layout).
+WORKSPACE_STYLES = """
+.st-key-cardhead { padding:0 0 4px; }
+.st-key-featurehead { gap:8px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.st-key-featurehead [data-testid="stMarkdownContainer"] { margin:0; }
+[data-testid="stMain"] .st-key-featurehead p.feature-title { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-height:44px; margin:0; font-size:22px; font-weight:700; line-height:1.3; }
+[data-testid="stMain"] .st-key-featurehead [data-testid="stButton"] button { min-height:44px; padding:0 12px; }
+[data-testid="stMain"] .st-key-featurehead button p { font-size:13px; font-weight:600; }
+.st-key-stage { padding-top:12px; }
+.st-key-stage [data-testid="stHorizontalBlock"]:has(.scene-box) { min-height:max(480px, calc(100dvh - 240px)); }
+/* The sidebar leaves too little room for two columns on small laptops and landscape tablets. */
+@media (min-width:901px) and (max-width:1100px) {
+    .st-key-stage [data-testid="stHorizontalBlock"]:has(.scene-box) { flex-direction:column; min-height:0; gap:16px; }
+    .st-key-stage [data-testid="stHorizontalBlock"]:has(.scene-box) > [data-testid="stColumn"] { width:100% !important; flex:0 0 auto !important; min-width:0 !important; }
+    .scene-box img { max-height:min(180px, 17vh); }
+    .st-key-stage [data-testid="stElementContainer"]:has(.stage-copy) { display:none; }
+    .st-key-screen_chat > [data-testid="stLayoutWrapper"]:has(> .st-key-chatlog) { flex:0 0 auto; }
+    .st-key-chatlog { height:auto; max-height:28vh; }
+    .st-key-screen_chat > [data-testid="stLayoutWrapper"]:has(> .st-key-chatlog) { min-height:0; }
+    [class*="st-key-screen_"] { padding:18px 22px; }
+}
+/* Beside the sidebar the two mode cards need more of the width until the window is wide. */
+@media (min-width:1101px) and (max-width:1300px) {
+    .st-key-stage [data-testid="stHorizontalBlock"]:has(.st-key-screen_choose) > [data-testid="stColumn"]:first-child { flex:0 0 26% !important; width:26% !important; min-width:0 !important; }
+    .st-key-screen_choose { padding:20px 18px; }
+    .st-key-card_video, .st-key-card_text { padding:14px; }
+    [data-testid="stMain"] .st-key-screen_choose button p { font-size:13px; }
+    [data-testid="stMain"] .st-key-screen_choose button { padding:0 8px; }
+}
+@media (max-width:760px) {
+    [data-testid="stMain"] .st-key-featurehead p.feature-title { font-size:19px; }
+    .st-key-featurehead .status-pill { display:none; }
 }
 """

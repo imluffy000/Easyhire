@@ -19,7 +19,7 @@ from dashboard import show_dashboard, show_history, show_resumes, show_settings
 from resume_studio.ui import show_builder
 from tools_pages import show_ats
 from upload_modal import _finish as keep_questions, show_upload_step, window_styles
-from interview_ui import STYLES, portrait_html, scene_html, stepper_html
+from interview_ui import STYLES, WORKSPACE_STYLES, portrait_html, scene_html, stepper_html
 from report import STYLES as REPORT_STYLES, show_report
 from avatar import MAX_MINUTES, NoAnswers, create_interviewer, get_conversation_messages, get_minutes_left
 from evaluation import evaluate
@@ -95,7 +95,9 @@ def apply_dashboard_styles():
         # A new animation name for each step replays the fade between steps.
         f"@keyframes enter-{step} {{ from {{ opacity:0; transform:translateY(10px); }} to {{ opacity:1; transform:none; }} }}"
         f".st-key-stage {{ animation:enter-{step} .45s cubic-bezier(.22,1,.36,1) both; }}"
-        + STYLES + lobby_ui.STYLES + window_styles() + conversion.STYLES + (REPORT_STYLES if step == "scorecard" else ""),
+        + STYLES + lobby_ui.STYLES + window_styles() + conversion.STYLES + (REPORT_STYLES if step == "scorecard" else "")
+        # Last, so the sidebar's page padding wins over the full-width interview padding.
+        + (shell.HEADER_CSS + shell.SIDEBAR_CSS + WORKSPACE_STYLES if shell.layout() == "workspace" else ""),
         page="interview",
     )
 
@@ -140,7 +142,8 @@ def show_topbar():
     # Brand, session status, navigation and the person's place in the four stages.
     account_email = st.session_state.get("authenticated_email")
     step = st.session_state.get("step")
-    current = {"name": 0, "role": 0, "prepare": 1, "resume": 1, "choose": 2, "video": 2, "text": 2}.get(step, 3)
+    current = {"name": 0, "role": 0, "prepare": 1, "resume": 1, "choose": 2, "video": 2, "text": 2,
+               "scorecard": 4}.get(step, 3)
     status = {
         "name": "Getting to know you", "role": "Getting to know you", "resume": "Preparing", "prepare": "Preparing",
         "choose": "Questions ready", "video": "Video Interview", "text": "Text interview",
@@ -148,6 +151,9 @@ def show_topbar():
     }[step]
     # Leaving the page hangs up a running call, so nothing that leaves is offered during one.
     on_call = step == "video" and call_is_live()
+    if shell.layout() == "workspace":
+        show_feature_header(step, status, current, on_call)
+        return
     with st.container(key="cardhead"):
         with st.container(horizontal=True, vertical_alignment="center", key="topnav"):
             st.markdown(
@@ -161,11 +167,46 @@ def show_topbar():
         st.markdown(stepper_html(current), unsafe_allow_html=True)
 
 
-def show_nav_actions(account_email, step):
+def show_feature_header(step, status, current, on_call):
+    # Signed in: the sidebar carries the brand, navigation and account, so this is only the feature's own bar.
+    st.markdown(shell.sidebar("interview", locked=on_call), unsafe_allow_html=True)
+    with st.container(key="cardhead"):
+        with st.container(horizontal=True, vertical_alignment="center", key="featurehead"):
+            st.markdown(
+                f'<p class="feature-title">AI Interview <span class="status-pill">{status}</span></p>',
+                unsafe_allow_html=True, width="stretch",
+            )
+            if not on_call:
+                show_back(st.session_state.get("authenticated_email"), step)
+                # Coming and going keeps the interview, so starting over has its own button.
+                if step not in ("name", "role", "scorecard") and st.button(
+                        "Start new interview", key="new_interview", icon=":material/restart_alt:"):
+                    # Only one window can be open: put the upload window away first.
+                    st.session_state.upload_open = False
+                    confirm_new_interview()
+        st.markdown(stepper_html(current), unsafe_allow_html=True)
+
+
+@st.dialog("Start a new interview?")
+def confirm_new_interview():
+    st.write("This clears the current role, resume, questions and answers. Scored interviews stay in your history.")
+    left, right = st.columns(2)
+    if left.button("Keep going", use_container_width=True):
+        st.rerun()
+    if right.button("Start new interview", key="confirm_new", type="primary", use_container_width=True):
+        clear_session()
+        st.rerun()
+
+
+def show_back(account_email, step):
     # A signed-in person has no name question to go back to.
     started = not account_email and step in ("video", "text", "scoring")
     if step in PREVIOUS_STEP and not started and not (step == "role" and account_name(account_email)):
         st.button("Back", key="topbar_back", icon=":material/arrow_back:", type="tertiary", on_click=go_back)
+
+
+def show_nav_actions(account_email, step):
+    show_back(account_email, step)
     home, target = ("Dashboard", "dashboard") if account_email else ("Home", "home")
     st.button(home, key="topbar_home", icon=":material/home:", type="tertiary", on_click=workspace.go, args=(target,))
     who = account_name(account_email) or account_email or ""
@@ -430,11 +471,14 @@ def show_video_screen():
     header = st.container(key="lobby_head")
     slot = st.empty()
     with slot:
-        before = st.session_state.get(key) or {}
+        kept = st.session_state.get("finished_call") or {}
+        before = st.session_state.get(key) or (kept if kept.get("agent_id") == agent_id else {})
         state = secure_interview(
             agent_id=agent_id, started=bool(before.get("started")), ended=bool(before.get("ended")),
             key=key, default=None,
-        ) or {}
+        ) or before
+    if state.get("ended"):
+        st.session_state.finished_call = {**state, "agent_id": agent_id}
     st.session_state.violations = state.get("violations", [])
     started, ended = bool(state.get("started")), bool(state.get("ended"))
     interview_id = st.session_state.interview["interview_id"]
@@ -672,12 +716,12 @@ def show_results():
     # The resume tools need an account, so a guest is offered them only through the account window.
     extras = []
     if not guest.is_guest():
-        extras = [("Improve my resume", improve_resume), ("Return to dashboard", lambda: workspace.go("dashboard"))]
+        extras = [("Improve my resume", improve_resume), ("Check it with ATS", lambda: workspace.go("ats"))]
     if guest.is_guest() and guest.completed():
         conversion.offer_once()
         answered = show_report("Practise again", conversion.open_window, extras)
     else:
-        answered = show_report("Practise again", confirm_restart, extras)
+        answered = show_report("Practise again", confirm_restart, extras, home=guest.is_guest())
     conversion.show_window(answered=answered, scorecard=True)
 
 

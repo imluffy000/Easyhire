@@ -33,6 +33,15 @@ def _link(route, label, current, css="", icon=""):
     return f'<a class="{css}" href="{href(route)}" target="_self"{here}>{mark}{label}</a>'
 
 
+def layout():
+    """"workspace" (sidebar) for a signed-in person, "public" for everyone else.
+
+    Decided from the server's session record, never from the address. The distraction-free
+    interview is a separate window (secure_interview/secure.html) with no navigation at all.
+    """
+    return "workspace" if access.is_authenticated() else "public"
+
+
 def public_header(current=""):
     signed_in = access.is_authenticated()
     # A guest is shown only what a guest can use. The tools are described on the homepage.
@@ -53,10 +62,17 @@ def public_header(current=""):
     )
 
 
-def sidebar(current):
+def _locked_link(route, label, current, icon):
+    """A sidebar entry with nowhere to go, shown while leaving would cut off a live call."""
+    here = ' aria-current="page"' if route == current else ""
+    return f'<a aria-disabled="true"{here}><span class="msr" aria-hidden="true">{icon}</span>{label}</a>'
+
+
+def sidebar(current, locked=False):
     from auth import account_name
 
-    links = "".join(_link(route, label, current, icon=icon) for route, label, icon in SIDEBAR)
+    entry = _locked_link if locked else lambda route, label, current, icon: _link(route, label, current, icon=icon)
+    links = "".join(entry(route, label, current, icon) for route, label, icon in SIDEBAR)
     email = html.escape(st.session_state.get("authenticated_email", ""))
     who = account_name(st.session_state.get("authenticated_email")) or st.session_state.get("authenticated_email", "")
     profile = (
@@ -65,17 +81,23 @@ def sidebar(current):
         f'<div><p>{email}</p><a href="?view=settings" target="_self">Settings</a>'
         '<a href="?view=logout" target="_self">Log out</a></div></details>'
     )
+    log_out = '<a href="?view=logout" target="_self">Log out</a>'
+    mark = '<a class="wordmark" href="?view=dashboard" target="_self"><i></i>Easyhire</a>'
+    if locked:
+        note = '<p class="side-note">Your interview is in progress. Finish it to move to another page.</p>'
+        mark, log_out = '<span class="wordmark"><i></i>Easyhire</span>', note
+        profile = note
     return (
-        '<aside class="side"><a class="wordmark" href="?view=dashboard" target="_self"><i></i>Easyhire</a>'
+        f'<aside class="side">{mark}'
         f'<nav aria-label="Sections">{links}</nav>{profile}'
         '<details class="site-menu"><summary aria-label="Menu"><span class="msr" aria-hidden="true">menu</span></summary>'
-        f'<nav aria-label="Sections">{links}<a href="?view=logout" target="_self">Log out</a></nav></details></aside>'
+        f'<nav aria-label="Sections">{links}{log_out}</nav></details></aside>'
     )
 
 
 def open_page(current, extra_css=""):
     """Styles and navigation for a feature page; signed-in people get the sidebar."""
-    signed_in = bool(st.session_state.get("authenticated_email"))
+    signed_in = layout() == "workspace"
     apply_theme(CSS + (SIDEBAR_CSS if signed_in else PUBLIC_CSS) + extra_css, page=current)
     st.markdown(sidebar(current) if signed_in else public_header(current), unsafe_allow_html=True)
 
@@ -162,6 +184,10 @@ SIDEBAR_CSS = """
 .side-account div { padding:4px 8px; }
 [data-testid="stMain"] .side-account p { margin:0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
 .side-account a { display:flex; align-items:center; min-height:40px; font-weight:500; }
+.side nav a[aria-disabled="true"]:not([aria-current]) { opacity:.45; cursor:not-allowed; background:none; }
+[data-testid="stMain"] .side p.side-note { margin:auto 0 0; padding:0 10px; font-size:13px; line-height:1.5; color:var(--muted); }
+.side nav p.side-note { padding:8px 10px; }
+@media print { .side { display:none; } [data-testid="stMainBlockContainer"] { padding-left:0 !important; } }
 /* The fixed bar must not be trapped by Streamlit's wrappers. */
 [data-testid="stElementContainer"]:has(.side) { position:static; }
 @media (max-width:900px) {

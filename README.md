@@ -94,6 +94,14 @@ Three user states: a new guest, a guest whose free interview is used, and a sign
 - Logging out keeps the entitlement, so it does not grant another free interview.
 - Limits: the entitlement follows a first-party cookie, so a guest who clears cookies or switches browser or device gets another free interview. Fingerprinting is deliberately not used. Refreshing mid-interview does not resume it (answers are not stored on the server); the attempt stays used.
 
+## Navigation and layouts
+
+`shell.layout()` decides from the server session, never from the address:
+
+- **Workspace** (signed in): the shared sidebar on every page, including each step of the AI Interview and the scorecard. The interview keeps its progress when you visit another page; **Start new interview** is what clears it. During a live video call the sidebar links are locked so the call cannot be cut off.
+- **Public** (guests): the top bar only.
+- The video call itself runs in its own window with no navigation.
+
 ## Staying logged in
 
 `sessions.py` keeps you logged in across reloads, tabs and browser restarts.

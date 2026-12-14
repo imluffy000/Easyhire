@@ -282,7 +282,7 @@ def _session(video, violations, asked=None, total=0):
 
 # --- The page ------------------------------------------------------------------
 
-def show_report(action, on_action, extras=()):
+def show_report(action, on_action, extras=(), home=True):
     state_ = st.session_state
     result = state_.result
     video = state_.mode == "video"
@@ -310,7 +310,7 @@ def show_report(action, on_action, extras=()):
                 on_action()
             for label, handler in extras:
                 st.button(label, on_click=handler)
-            if not any(label == "Return to dashboard" for label, _ in extras) and st.button("Return home"):
+            if home and st.button("Return home"):
                 st.query_params.clear()
                 st.rerun()
             st.markdown(

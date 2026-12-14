@@ -163,6 +163,7 @@
   });
   el("show").addEventListener("click", () => open() && popup.focus());
   el("back").addEventListener("click", () => open() && popup.focus());
+  window.addEventListener("pagehide", () => { if (!state.started && open()) popup.close(); });
   el("cancel").addEventListener("click", () => { clearInterval(watcher); if (open()) popup.close(); popup = null; draw(); });
   el("stop").addEventListener("click", () => { el("controls").hidden = true; el("confirm").hidden = false; resize(); });
   el("keep").addEventListener("click", draw);
