@@ -1,5 +1,6 @@
 """Permissions and the guest's free-interview entitlement. No network, no real database."""
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import sqlite3
 import tempfile
 import threading

@@ -10,6 +10,7 @@ from contextlib import closing
 import streamlit as st
 
 import access
+import ratelimit
 from database import AUTH_DB_PATH
 
 from auth_panel import show_carousel
@@ -18,6 +19,12 @@ from theme import apply_theme, nav_buttons, page_helper
 
 PASSWORD_ITERATIONS = 600_000
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Among the first any attacker tries. The length rule already removes shorter ones.
+COMMON_PASSWORDS = frozenset((
+    "password", "password1", "password12", "password123", "passw0rd", "12345678", "123456789", "1234567890",
+    "11111111", "00000000", "qwerty123", "qwertyuiop", "iloveyou", "abc12345", "abcd1234", "welcome1",
+    "admin123", "letmein1", "sunshine", "football", "easyhire", "easyhire123",
+))
 
 
 def _initialize_database():
@@ -54,6 +61,8 @@ def register_user(name, email, password):
         raise ValueError("Enter a valid email address.")
     if len(password) < 8 or len(password) > 128:
         raise ValueError("Use a password between 8 and 128 characters.")
+    if password.lower() in COMMON_PASSWORDS or password.lower() == email:
+        raise ValueError("That password is too easy to guess. Choose a different password.")
 
     salt = secrets.token_bytes(16)
     password_hash = _password_hash(password, salt)
@@ -355,8 +364,13 @@ def _account_form():
             _show_error(password_error, "login", "Enter your password.")
         if email.strip() and password:
             try:
+                ratelimit.login(email)
                 with status, st.spinner("Logging you in..."):
                     account_email = authenticate_user(email, password)
+                if account_email:
+                    ratelimit.login_succeeded(email)
+            except ratelimit.RateLimited as problem:
+                _show_error(status, "login", str(problem))
             except sqlite3.Error:
                 _show_error(status, "login", "Sign-in is temporarily unavailable. Please try again.")
             else:
@@ -369,8 +383,11 @@ def _account_form():
             _show_error(confirmation_error, "signup", "Your passwords do not match.")
             return
         try:
+            ratelimit.signup()
             with status, st.spinner("Creating your account..."):
                 account_email = register_user(name, email, password)
+        except ratelimit.RateLimited as problem:
+            _show_error(status, "signup", str(problem))
         except ValueError as error:
             # Put each message from the account rules beside the field it is about.
             message = str(error)

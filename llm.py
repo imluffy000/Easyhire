@@ -6,6 +6,7 @@ import time
 import groq
 from pydantic import ValidationError
 
+import ratelimit
 from utils import get_key
 
 MODEL = "openai/gpt-oss-120b"
@@ -43,6 +44,10 @@ def strict_schema(model):
 
 def ask(system, user, model_class, check=None, temperature=0.3, max_tokens=4000, sleep=time.sleep):
     """Return a validated model. `check` may raise ValueError to reject a reply and retry."""
+    try:
+        ratelimit.ai()
+    except ratelimit.RateLimited as problem:
+        raise LLMError(str(problem)) from None
     client = groq.Groq(api_key=get_key("GROQ_API_KEY"), timeout=60, max_retries=0)
     for attempt in range(1, ATTEMPTS + 1):
         wait = 2 ** attempt

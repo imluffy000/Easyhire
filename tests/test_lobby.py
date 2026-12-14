@@ -1,5 +1,6 @@
 """What the video readiness lobby offers in each state the interview window can report."""
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import unittest
 from unittest import mock
 

@@ -17,7 +17,7 @@ A Streamlit app for preparing a job application: check a resume against a job de
 
 ## Setup
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer. Use 3.11 or newer in production: the fully patched Tornado needs it.
 
 ```bash
 pip install -r requirements.txt
@@ -51,7 +51,8 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `upload_modal.py` | Resume upload window |
 | `report.py`, `report_art.py` | The practice review after an interview and its drawings |
 | `access.py` | All permission checks, route guard and safe sign-in redirects |
-| `sessions.py` | Sessions that survive a reload, and the HttpOnly cookie endpoint |
+| `sessions.py` | Sessions that survive a reload, the HttpOnly cookie endpoint and security headers |
+| `ratelimit.py` | Limits on password attempts and on paid AI and video use |
 | `resume_studio/` | Structured resume, editor, live PDF preview, templates, comparison and PDF/DOCX export (pdf.js is bundled) |
 | `database.py` | Path of the SQLite file shared by `auth.py` and `guest.py` |
 | `lobby_ui.py` | Video interview readiness lobby: welcome and interview facts |
@@ -77,8 +78,6 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 - Refreshing keeps you logged in but clears the visit's work (resume, drafts, interview and history); none of it is stored on the server.
 - The ATS score is Easyhire's own estimate, not any employer's system.
 - Tailoring checks numbers and listed skills against your resume, but not the wording of every sentence. Read the draft before sending it.
-- The ATS Checker and Resume Builder have no usage limit, so anyone with the link can spend your Groq quota.
-- PDF export supports Western European characters only.
 - The secure window deters cheating but cannot prevent it. It cannot see a second device, notes or another person, and its checks run in the browser, so a technical user can bypass them.
 - Video interviews last up to 5 minutes. Your Beyond Presence plan may cap sessions shorter than that.
 - Accounts are kept in `users.db` on the server's disk, so they can be lost on hosts with temporary storage.
@@ -117,6 +116,15 @@ Three user states: a new guest, a guest whose free interview is used, and a sign
 - Sessions end after 7 days, or 72 hours unused (`EASYHIRE_SESSION_DAYS`, `EASYHIRE_IDLE_HOURS`). There is no separate refresh token.
 - The cookie endpoint is added to Streamlit's own Tornado server, which is not a public Streamlit API. That is why the Streamlit version is capped; test reloads before raising it. It has not been tested on Streamlit Community Cloud or behind a reverse proxy.
 - Serve production over HTTPS. A proxy must pass the original `Host` header.
+
+## Security
+
+- **Limits** (`ratelimit.py`): 8 log-in attempts per email and address, and 30 per email, every 15 minutes; 5 new accounts per address an hour (60 in all); 80 AI requests per account an hour; guests 20 per address and 200 in all an hour; 10 video interviews per account a day, guests 3 per address and 30 in all.
+- A visitor's address can be faked, so only the per-email and all-guest limits hold against a determined attacker. Someone who knows an email can use up its log-in attempts for 15 minutes.
+- Visitors never see error details; `.streamlit/config.toml` keeps them in the server log.
+- Security headers are added by the same Tornado hook as the session cookie. A hosting proxy may replace them. There is no script-blocking content policy, because Streamlit needs inline scripts.
+- There are no administrator accounts or admin pages.
+- There is no email verification or password reset, and signing up reveals whether an email already has an account.
 
 ## Privacy
 

@@ -1,5 +1,6 @@
 """Signed-in sessions: the store, restoring after a reload, expiry, revocation and the endpoint."""
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import time
 import unittest
 from unittest import mock

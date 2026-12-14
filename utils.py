@@ -8,6 +8,8 @@ from pypdf import PdfReader
 
 load_dotenv()
 
+MAX_PAGES = 20
+
 
 def get_key(name):
     # Find a key in .env or in Streamlit deployment secrets.
@@ -36,7 +38,8 @@ def read_resume(uploaded_file, limit=6000):
         reader = PdfReader(uploaded_file)
         if reader.is_encrypted:
             raise Exception("encrypted")
-        pages = [page.extract_text() or "" for page in reader.pages]
+        # A resume is a few pages; a file with thousands must not tie up the server.
+        pages = [page.extract_text() or "" for page, _ in zip(reader.pages, range(MAX_PAGES))]
         text = "\n\n".join(pages).strip()
     except Exception:
         raise Exception(

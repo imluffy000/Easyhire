@@ -1,5 +1,6 @@
 """Characters, section reading and pagination, followed all the way into the PDF and DOCX."""
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import io
 import unittest
 from unittest import mock

@@ -1,6 +1,9 @@
 streamlit==1.54.0
+# Streamlit's web server. The fully patched 6.6 line needs Python 3.11 or newer.
+tornado>=6.6.1,<7; python_version >= "3.11"
+tornado>=6.5.10,<7; python_version < "3.11"
 groq>=0.30.0
-pypdf>=5.0.0,<6
+pypdf>=6.21.4,<8
 python-dotenv>=1.0.0
 requests>=2.31.0
 pydantic>=2.0

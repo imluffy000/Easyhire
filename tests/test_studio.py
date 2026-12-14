@@ -1,5 +1,6 @@
 """Resume Studio: the structured resume, its comparison and checks, both exports and the screens."""
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import io
 import unittest
 from unittest import mock

@@ -1,5 +1,6 @@
 """ATS scoring and resume tailoring, with the AI mocked out."""
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import unittest
 from unittest import mock
 

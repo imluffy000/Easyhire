@@ -3,6 +3,7 @@
 Only the AI and video services are faked. Accounts and the guest record use a throwaway database.
 """
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import logging
 import sqlite3
 import tempfile
@@ -41,6 +42,7 @@ class Flows(unittest.TestCase):
         for patch in (
             mock.patch.object(guest, "AUTH_DB_PATH", self.path),
             mock.patch.object(auth, "AUTH_DB_PATH", self.path),
+            mock.patch("database.AUTH_DB_PATH", self.path),
             # Nothing here may reach the AI service or the avatar provider.
             mock.patch("llm.ask", side_effect=AssertionError("the AI service was called")),
             mock.patch.object(avatar, "get_minutes_left", return_value=10),
@@ -71,7 +73,7 @@ class Flows(unittest.TestCase):
                 return None
         return row[0] if row else None
 
-    def register(self, email="sam@example.com", password="password123"):
+    def register(self, email="sam@example.com", password="quiet-river-42"):
         auth.register_user("Sam Sample", email, password)
 
     def sign_in_through_the_form(self, email, password, view="login", **state):
@@ -272,7 +274,7 @@ class Flows(unittest.TestCase):
     def test_registration_unlocks_every_feature(self):
         app = self.open("signup")
         for key, value in (("auth_name", "Sam Sample"), ("auth_email", "sam@example.com"),
-                           ("auth_password", "password123"), ("auth_confirm", "password123")):
+                           ("auth_password", "quiet-river-42"), ("auth_confirm", "quiet-river-42")):
             app.text_input(key=key).set_value(value)
         app = app.button(key="submit_signup").click().run()
         self.assertEqual(app.session_state["authenticated_email"], "sam@example.com")
@@ -281,7 +283,7 @@ class Flows(unittest.TestCase):
 
     def test_login_unlocks_every_feature(self):
         self.register()
-        app = self.sign_in_through_the_form("sam@example.com", "password123")
+        app = self.sign_in_through_the_form("sam@example.com", "quiet-river-42")
         self.assertEqual(app.session_state["authenticated_email"], "sam@example.com")
         self.assert_all_features_open(app)
 
@@ -310,7 +312,7 @@ class Flows(unittest.TestCase):
     def test_a_failed_registration_unlocks_nothing(self):
         app = self.open("signup")
         for key, value in (("auth_name", "Sam"), ("auth_email", "not-an-email"),
-                           ("auth_password", "password123"), ("auth_confirm", "password123")):
+                           ("auth_password", "quiet-river-42"), ("auth_confirm", "quiet-river-42")):
             app.text_input(key=key).set_value(value)
         app = app.button(key="submit_signup").click().run()
         self.assertNotIn("authenticated_email", app.session_state)
@@ -322,14 +324,14 @@ class Flows(unittest.TestCase):
         app.query_params["view"] = "login"
         app.run()
         app.text_input(key="auth_email").set_value("sam@example.com")
-        app.text_input(key="auth_password").set_value("password123")
+        app.text_input(key="auth_password").set_value("quiet-river-42")
         app = app.button(key="submit_login").click().run()
         self.assertEqual(app.query_params["view"], ["builder"])
 
     def test_the_guests_scorecard_survives_signing_in(self):
         self.register()
         self.use_free_interview()
-        app = self.sign_in_through_the_form("sam@example.com", "password123", **self.scorecard_state())
+        app = self.sign_in_through_the_form("sam@example.com", "quiet-river-42", **self.scorecard_state())
         self.assertEqual(app.query_params["view"], ["interview"])
         self.assertIn("Your practice review", markup(app))
 
@@ -345,7 +347,7 @@ class Flows(unittest.TestCase):
     def test_logging_out_removes_access_and_keeps_the_used_attempt(self):
         self.register()
         self.use_free_interview()
-        app = self.sign_in_through_the_form("sam@example.com", "password123")
+        app = self.sign_in_through_the_form("sam@example.com", "quiet-river-42")
         app.query_params["view"] = "settings"
         app.run()
         app = self.click(app, "Log out")

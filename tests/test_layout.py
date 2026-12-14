@@ -1,5 +1,6 @@
 """Which navigation each person gets around the interview, and what survives moving about."""
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import unittest
 from unittest import mock
 

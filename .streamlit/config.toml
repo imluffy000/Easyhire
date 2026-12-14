@@ -8,5 +8,18 @@ font = "sans serif"
 
 [server]
 maxUploadSize = 5
-
+maxMessageSize = 20
 headless = true
+# Both are Streamlit's defaults, written down so they are not turned off by accident.
+enableXsrfProtection = true
+enableCORS = true
+# Never serve files from the project folder.
+enableStaticServing = false
+
+[client]
+# Visitors see a plain error, never a traceback. Details still go to the server log.
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

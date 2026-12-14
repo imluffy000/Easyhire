@@ -3,6 +3,7 @@
 Run with:  python -m unittest discover tests
 """
 
+import throwaway_db  # noqa: F401  (must come before the app's modules)
 import json
 import sys
 import unittest

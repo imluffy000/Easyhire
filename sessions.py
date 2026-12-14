@@ -155,6 +155,33 @@ def _handler():
     return SessionCookie
 
 
+# No script policy: Streamlit needs inline scripts, so one strict enough to help would break it.
+# Framing is allowed for Streamlit's own wrapper only, which blocks click-jacking elsewhere.
+SECURITY_HEADERS = (
+    ("Content-Security-Policy", "frame-ancestors 'self' https://*.streamlit.app https://share.streamlit.io; "
+                                "object-src 'none'; base-uri 'self'; form-action 'self'"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "strict-origin-when-cross-origin"),
+    ("Permissions-Policy", "geolocation=(), payment=(), usb=()"),
+    ("Strict-Transport-Security", "max-age=31536000"),     # browsers ignore it over plain http
+)
+
+
+def _headers():
+    import tornado.web
+
+    class SecurityHeaders(tornado.web.OutputTransform):
+        def __init__(self, request):
+            pass
+
+        def transform_first_chunk(self, status_code, headers, chunk, include_footers):
+            for name, value in SECURITY_HEADERS:
+                headers[name] = value
+            return status_code, headers, chunk
+
+    return SecurityHeaders
+
+
 _installed = False
 
 
@@ -176,6 +203,7 @@ def install():
         for app in apps:
             # Added rules are tried before Streamlit's catch-all for its own files.
             app.add_handlers(r".*", [(rf".*/{ROUTE}", _handler())])
+            app.add_transform(_headers())
         _installed = bool(apps)
     except Exception as error:
         log.warning("Session cookie endpoint not installed: %s", type(error).__name__)

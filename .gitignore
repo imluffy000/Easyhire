@@ -2,6 +2,9 @@
 .env
 .streamlit/secrets.toml
 users.db
+*.db
+.env.*
+!.env.example
 
 # Python junk
 __pycache__/

@@ -4,6 +4,7 @@ import time
 
 import requests
 
+import ratelimit
 from utils import clean_one_line, get_key
 
 AVATAR_ID = "2ed7477f-3961-4ce1-b331-5e4530c55a57"
@@ -39,10 +40,8 @@ def get_minutes_left():
 
 def create_interviewer(name, role, questions):
     # Create a fresh Beyond Presence agent holding this interview's questions, in order.
-    try:
-        headers = request_headers()
-    except Exception as error:
-        raise error
+    headers = request_headers()
+    ratelimit.video()
     name = clean_one_line(name, 40)
     role = clean_one_line(role, 60)
     asked = [clean_one_line(question, 400) for question in questions]
