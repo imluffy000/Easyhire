@@ -114,6 +114,20 @@ class Exports(unittest.TestCase):
         self.assertGreater(pages, 1)
         self.assertIn("Task number 119", text_of(pdf))
 
+    def test_look_alike_hyphens_are_drawn_and_section_spacing_takes_room(self):
+        resume = from_text(RESUME)
+        resume.section("projects").entries[0].bullets = ["Built hands\u2011on tools"]
+        self.assertIn("hands-on", text_of(export.to_pdf(resume, defaults("modern"))[0]))
+        top = lambda gap: min(float(y) for y in self.heights(export.to_pdf(resume, Settings(gap=gap))[0]))
+        self.assertLess(top(18), top(4))       # more space pushes the last line further down
+
+    @staticmethod
+    def heights(pdf):
+        found = []
+        PdfReader(io.BytesIO(pdf)).pages[0].extract_text(
+            visitor_text=lambda text, cm, tm, *rest: found.append(tm[5] + cm[5]) if text.strip() else None)
+        return found
+
     def test_settings_stay_inside_safe_ranges(self):
         settings = Settings(size=4, leading=9, gap=99, margin=1)
         self.assertEqual((settings.size, settings.leading, settings.gap, settings.margin), (9.0, 1.6, 18, 12))

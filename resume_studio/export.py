@@ -11,13 +11,18 @@ from resume_studio.templates import COLOURS, FONTS, TEMPLATES
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
+# Look-alike characters the PDF fonts lack, and what to draw instead.
+_PLAIN = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2015": "\u2014", "\u2212": "-",
+                        "\u2009": " ", "\u200a": " ", "\u202f": " ", "\u200b": "", "\u2192": "to", "\u20b9": "Rs "})
+
+
 def _clean(text):
     return " ".join(_CONTROL.sub("", text).split())
 
 
 def unprintable(text):
     """Characters the PDF fonts cannot draw (they cover Western European text)."""
-    plain = text.replace("→", "to").replace("₹", "Rs ")
+    plain = text.translate(_PLAIN)
     return sorted({c for c in plain if c.encode("cp1252", "ignore") == b"" and not c.isspace()})
 
 
@@ -65,7 +70,7 @@ def to_pdf(resume, settings):
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
-    from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate, Table, TableStyle
+    from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     template = TEMPLATES[settings.template]
     regular, bold, italic, _ = FONTS[settings.font]
@@ -87,7 +92,7 @@ def to_pdf(resume, settings):
     width = A4[0] - 2 * margin
 
     def safe(text):
-        text = text.replace("→", "to").replace("₹", "Rs ")
+        text = text.translate(_PLAIN)
         return escape(text.encode("cp1252", "replace").decode("cp1252"))
 
     def link(text):
@@ -118,8 +123,7 @@ def to_pdf(resume, settings):
             if not (group and kind == "entry"):
                 close()
         if kind == "heading":
-            gap = Paragraph("", ParagraphStyle("gap", base, leading=settings.gap))
-            group += [gap, Paragraph(safe(text.upper() if template.capitals else text), styles["heading"])]
+            group += [Spacer(1, settings.gap), Paragraph(safe(text.upper() if template.capitals else text), styles["heading"])]
             if template.rule:
                 group.append(HRFlowable(width="100%", thickness=0.7, color=accent, spaceBefore=1, spaceAfter=3))
             continue

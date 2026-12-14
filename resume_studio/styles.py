@@ -1,6 +1,9 @@
 """Resume Studio layout. Colours and controls come from the shared theme."""
 
 CSS = """
+[role="dialog"] button[aria-label="Close"] { min-width:40px; min-height:40px; }
+/* The shared font rule would otherwise spell the section icons out as words. */
+[data-testid="stExpander"] summary [data-testid="stExpanderIcon"], [data-testid="stExpander"] summary span[translate="no"] { font-family:"Material Symbols Rounded" !important; }
 [data-testid="stAppViewContainer"] { background:#f5f7fb; }
 [data-testid="stMainBlockContainer"] { max-width:1900px !important; }
 .studio-title h1 { margin:0 !important; font-size:clamp(22px,2.4vw,28px) !important; }
