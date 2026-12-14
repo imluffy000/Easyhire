@@ -16,7 +16,8 @@ import questions
 import shell
 import workspace
 from dashboard import show_dashboard, show_history, show_resumes, show_settings
-from tools_pages import show_ats, show_builder
+from resume_studio.ui import show_builder
+from tools_pages import show_ats
 from upload_modal import _finish as keep_questions, show_upload_step, window_styles
 from interview_ui import STYLES, portrait_html, scene_html, stepper_html
 from report import STYLES as REPORT_STYLES, show_report
@@ -46,6 +47,10 @@ PAGES = {
 }
 
 view = access.canonical(st.query_params.get("view"))
+if view == "logout":
+    access.logout()
+    st.query_params.from_dict({"view": "login"})
+    st.rerun()
 if view in PAGES:
     # Not signed in: show the sign-in prompt and stop. The page's own code never starts.
     if not access.PROTECTED[view]():

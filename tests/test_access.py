@@ -15,6 +15,9 @@ import access
 import ats
 import auth
 import builder
+from resume_studio import export
+from resume_studio.model import from_text
+from resume_studio.templates import defaults
 import evaluation
 import guest
 import questions
@@ -223,9 +226,9 @@ class ServiceGuardTests(Database):
             with self.assertRaises(access.AccessDenied):
                 builder.tailor("resume " * 50, "job " * 40)
         ask.assert_not_called()
-        for export in (builder.to_pdf, builder.to_docx):
+        for write in (export.to_pdf, export.to_docx):
             with self.assertRaises(access.AccessDenied):
-                export("Name\nmail@x.com")
+                write(from_text("Name"), defaults("modern"))
 
     def test_a_second_interview_is_not_written_for_a_guest_who_used_theirs(self):
         guest.reserve("a")
@@ -245,7 +248,7 @@ class ServiceGuardTests(Database):
 
     def test_a_signed_in_user_gets_through(self):
         st.session_state["authenticated_email"] = "a@b.com"
-        self.assertTrue(builder.to_pdf("Name\nmail@x.com").startswith(b"%PDF"))
+        self.assertTrue(export.to_pdf(from_text("Name\nmail@x.com"), defaults("modern"))[0].startswith(b"%PDF"))
         with mock.patch("llm.ask", return_value=test_engine.question_set()):
             self.assertEqual(len(questions.generate("Backend Developer", "resume " * 50)["questions"]), 5)
 

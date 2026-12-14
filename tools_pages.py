@@ -1,11 +1,10 @@
-"""The ATS Checker and Resume Builder screens."""
+"""The ATS Checker screen, and the resume and job boxes it shares with Resume Studio."""
 
 import html
 
 import streamlit as st
 
 import ats
-import builder
 import shell
 import workspace
 from feature_art import art
@@ -29,7 +28,6 @@ CSS = """
 .reqs span.msr { font-size:20px; margin-top:2px; }
 .reqs .yes span.msr { color:#15803d; } .reqs .no span.msr { color:#b45309; }
 .reqs small { display:block; color:var(--muted); font-size:13px; }
-.st-key-draft textarea { font-size:14.5px !important; line-height:1.6; }
 @media (orientation:landscape) and (max-height:500px) { .empty img { max-width:180px; } }
 """
 
@@ -38,14 +36,19 @@ def _keep_job():
     workspace.data()["job_description"] = st.session_state.job_box.strip()
 
 
-def _inputs(prefix):
+def _clear_job():
+    workspace.data()["job_description"] = st.session_state.job_box = ""
+
+
+def job_inputs(prefix):
     """The shared resume and job description boxes."""
     mine = workspace.data()
     round_ = st.session_state.get("tool_upload_round", 0)
     if mine["resume_text"]:
+        size = f' · {mine["resume_size"] / 1024:.0f} KB' if mine.get("resume_size") else ""
         with st.container(horizontal=True, vertical_alignment="center", key="have_resume"):
             st.markdown(
-                f'<p><b>Resume:</b> {html.escape(mine["resume_name"] or "your uploaded resume")}</p>',
+                f'<p><b>Resume:</b> {html.escape(mine["resume_name"] or "your uploaded resume")}{size}</p>',
                 unsafe_allow_html=True, width="stretch",
             )
             if st.button("Use a different resume", key=f"{prefix}_change", type="tertiary"):
@@ -57,6 +60,7 @@ def _inputs(prefix):
         if uploaded is not None:
             try:
                 workspace.set_resume(read_resume(uploaded, limit=ats.RESUME_LIMIT), uploaded.name)
+                mine["resume_size"] = uploaded.size
             except Exception as problem:
                 st.error(str(problem))
             else:
@@ -66,6 +70,10 @@ def _inputs(prefix):
         "Job description", key="job_box", height=180, max_chars=ats.JOB_LIMIT, on_change=_keep_job,
         placeholder="Paste the responsibilities and requirements from the job advert.",
     )
+    with st.container(horizontal=True, vertical_alignment="center", key=f"{prefix}_count"):
+        st.caption(f'{len(mine["job_description"]):,} of {ats.JOB_LIMIT:,} characters', width="stretch")
+        st.button("Clear", key=f"{prefix}_clear", type="tertiary", disabled=not mine["job_description"],
+                  on_click=_clear_job)
     st.markdown(f'<p class="muted">{PRIVACY}</p>', unsafe_allow_html=True)
 
 
@@ -141,7 +149,7 @@ def show_ats():
     mine = workspace.data()
     left, right = st.columns([2, 3], gap="large")
     with left:
-        _inputs("ats")
+        job_inputs("ats")
         run = st.button("Check my resume", type="primary", disabled=not mine["resume_text"], use_container_width=True)
     with right:
         if st.session_state.pop("check_now", False) or run:
@@ -170,78 +178,3 @@ def _to_interview():
     from auth import account_name
 
     workspace.start_interview(account_name(st.session_state.get("authenticated_email")))
-
-
-def _recheck():
-    workspace.data().update(resume_text=st.session_state.draft, resume_name="your tailored resume")
-    st.session_state.check_now = True
-    workspace.go("ats")
-
-
-def _keep_draft():
-    workspace.data()["draft"] = st.session_state.draft
-
-
-def _build():
-    mine = workspace.data()
-    try:
-        with st.spinner("Tailoring your resume to the job..."):
-            mine["draft"], mine["not_added"] = builder.tailor(mine["resume_text"], mine["job_description"], mine["analysis"])
-    except Exception as problem:
-        st.error(str(problem))
-        return
-    workspace.save_version(f'Tailored for {mine["role"] or "the job description"}', mine["draft"])
-    workspace.log("resume", f'Tailored a resume for {mine["role"] or "a job"}', "resumes")
-    # Draw the page again so the buttons match the new draft.
-    st.rerun()
-
-
-def show_builder():
-    shell.open_page("builder", CSS)
-    shell.title("Resume Builder", "Reorganise your own experience around one job, then edit every line.")
-    mine = workspace.data()
-    left, right = st.columns([2, 3], gap="large")
-    with left:
-        _inputs("builder")
-        ready = bool(mine["resume_text"]) and len(mine["job_description"]) >= ats.MIN_JOB
-        run = st.button(
-            "Tailor again" if mine["draft"] else "Tailor my resume", type="primary",
-            disabled=not mine["resume_text"], use_container_width=True,
-        )
-    with right:
-        if st.session_state.pop("build_now", False) or run:
-            if ready:
-                _build()
-            else:
-                st.error("Paste the job description first, so there is something to tailor towards.")
-        if not mine["draft"]:
-            st.markdown(
-                f'<div class="empty">{art("tailor")}<p class="muted">Your tailored resume appears here, ready to edit and download.</p></div>',
-                unsafe_allow_html=True,
-            )
-        else:
-            _editor(mine)
-    shell.close_page()
-
-
-def _editor(mine):
-    st.session_state.draft = mine["draft"]
-    st.text_area("Your tailored resume (edit anything)", key="draft", height=460, max_chars=ats.RESUME_LIMIT, on_change=_keep_draft)
-    st.markdown(
-        '<p class="muted">Check the name, dates and wording before you send it. '
-        "CAPITAL lines become headings and lines starting with “- ” become bullet points.</p>",
-        unsafe_allow_html=True,
-    )
-    if mine["not_added"]:
-        with st.expander(f"The job asks for {len(mine['not_added'])} things your resume does not show"):
-            st.markdown("These were not added. Include one only if it is true.\n\n" + "\n".join(f"- {n}" for n in mine["not_added"]))
-    draft = mine["draft"]
-    with st.container(horizontal=True, key="actions"):
-        st.download_button("Download PDF", builder.to_pdf(draft), "easyhire-resume.pdf", "application/pdf",
-                           type="primary", on_click="ignore")
-        st.download_button(
-            "Download DOCX", builder.to_docx(draft), "easyhire-resume.docx",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document", on_click="ignore",
-        )
-        st.button("Recheck ATS compatibility", on_click=_recheck)
-        st.button("Practise interview for this job", key="builder_interview", on_click=_to_interview)

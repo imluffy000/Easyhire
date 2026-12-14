@@ -54,13 +54,22 @@ def public_header(current=""):
 
 
 def sidebar(current):
+    from auth import account_name
+
     links = "".join(_link(route, label, current, icon=icon) for route, label, icon in SIDEBAR)
     email = html.escape(st.session_state.get("authenticated_email", ""))
+    who = account_name(st.session_state.get("authenticated_email")) or st.session_state.get("authenticated_email", "")
+    profile = (
+        f'<details class="side-account"><summary><span class="initial" aria-hidden="true">{html.escape(who[:1].upper())}</span>'
+        f'<span class="who" title="{email}">{html.escape(who.split("@")[0])}</span></summary>'
+        f'<div><p>{email}</p><a href="?view=settings" target="_self">Settings</a>'
+        '<a href="?view=logout" target="_self">Log out</a></div></details>'
+    )
     return (
         '<aside class="side"><a class="wordmark" href="?view=dashboard" target="_self"><i></i>Easyhire</a>'
-        f'<nav aria-label="Sections">{links}</nav><p class="side-account" title="{email}">{email}</p>'
+        f'<nav aria-label="Sections">{links}</nav>{profile}'
         '<details class="site-menu"><summary aria-label="Menu"><span class="msr" aria-hidden="true">menu</span></summary>'
-        f'<nav aria-label="Sections">{links}</nav></details></aside>'
+        f'<nav aria-label="Sections">{links}<a href="?view=logout" target="_self">Log out</a></nav></details></aside>'
     )
 
 
@@ -145,7 +154,14 @@ SIDEBAR_CSS = """
 .side nav a:hover { background:var(--blue-tint); }
 .side nav a[aria-current="page"] { background:var(--blue-tint); color:var(--blue-dark) !important; font-weight:700; }
 .side nav a[aria-current="page"] span.msr { color:var(--blue); }
-.side-account { margin:auto 0 0 !important; padding:0 10px; font-size:13px !important; color:var(--muted) !important; overflow-wrap:anywhere; }
+.side-account { margin-top:auto; font-size:14px; }
+.side-account summary { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 8px; cursor:pointer; list-style:none; border-radius:var(--radius); }
+.side-account summary::-webkit-details-marker { display:none; }
+.side-account .initial { flex:0 0 32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--blue-tint); color:var(--blue-dark); font-weight:700; }
+.side-account .who { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.side-account div { padding:4px 8px; }
+[data-testid="stMain"] .side-account p { margin:0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+.side-account a { display:flex; align-items:center; min-height:40px; font-weight:500; }
 /* The fixed bar must not be trapped by Streamlit's wrappers. */
 [data-testid="stElementContainer"]:has(.side) { position:static; }
 @media (max-width:900px) {

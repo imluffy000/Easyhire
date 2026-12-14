@@ -9,7 +9,9 @@ import streamlit as st
 
 import access
 
-import builder
+from resume_studio import export
+from resume_studio.model import from_text
+from resume_studio.templates import defaults
 import shell
 import workspace
 from auth import account_name
@@ -120,10 +122,10 @@ def show_resumes():
             st.markdown(f"**{version['title']}**  \n{version['at']}")
             with st.container(horizontal=True, key=f"version_actions_{index}"):
                 st.button("Open in builder", key=f"open_{index}", on_click=_use_version, args=(version["text"],))
-                st.download_button("Download PDF", builder.to_pdf(version["text"]), "easyhire-resume.pdf",
+                st.download_button("Download PDF", export.to_pdf(from_text(version["text"]), defaults("modern"))[0], "easyhire-resume.pdf",
                                    "application/pdf", key=f"pdf_{index}", on_click="ignore")
                 st.download_button(
-                    "Download DOCX", builder.to_docx(version["text"]), "easyhire-resume.docx",
+                    "Download DOCX", export.to_docx(from_text(version["text"]), defaults("modern")), "easyhire-resume.docx",
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     key=f"docx_{index}", on_click="ignore",
                 )

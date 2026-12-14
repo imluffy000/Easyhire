@@ -1,13 +1,11 @@
-"""Tailors a resume to a job using only what the resume already says, and exports it.
+"""Tailors a resume to a job using only what the resume already says.
 
-The draft is plain text so every line can be edited: name, contact line, then
+The draft is plain text, which resume_studio turns into sections: name, contact line, then
 CAPITAL headings with "- " bullet points.
 """
 
-import io
 import json
 import re
-from xml.sax.saxutils import escape
 
 from pydantic import BaseModel
 
@@ -161,77 +159,3 @@ def tailor(resume, job_description, analysis=None):
     user = json.dumps({"job_description": job_description[:6000], "not_shown_by_resume": missing, "resume": resume[:12000]})
     reply = llm.ask(SYSTEM, user, Tailored, check=lambda r: _check(r, resume), temperature=0.2, max_tokens=6000)
     return compose(reply, resume)
-
-
-# --- Export ---------------------------------------------------------------------
-
-def parse(draft):
-    """(kind, text) for each line: name, contact, heading, bullet or text."""
-    parts = []
-    lines = [line.strip() for line in draft.replace("\r", "").split("\n")]
-    for line in lines:
-        if not line:
-            continue
-        if not parts:
-            parts.append(("name", line))
-        elif len(parts) == 1 and ("@" in line or "|" in line):
-            parts.append(("contact", line))
-        elif line.startswith(("- ", "• ")):
-            parts.append(("bullet", line[2:].strip()))
-        elif line.isupper() and len(line) <= 40:
-            parts.append(("heading", line))
-        else:
-            parts.append(("text", line))
-    return parts
-
-
-def to_docx(draft):
-    access.ensure(access.can_access_resume_builder, "resume downloads")
-    from docx import Document
-    from docx.shared import Inches, Pt
-
-    document = Document()
-    for section in document.sections:
-        section.top_margin = section.bottom_margin = Inches(0.7)
-        section.left_margin = section.right_margin = Inches(0.8)
-    document.styles["Normal"].font.name = "Calibri"
-    document.styles["Normal"].font.size = Pt(10.5)
-    styles = {"name": "Title", "heading": "Heading 2", "bullet": "List Bullet"}
-    for kind, text in parse(draft):
-        # Characters Word cannot store would otherwise stop the download.
-        text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
-        document.add_paragraph(text, style=styles.get(kind))
-    buffer = io.BytesIO()
-    document.save(buffer)
-    return buffer.getvalue()
-
-
-def to_pdf(draft):
-    access.ensure(access.can_access_resume_builder, "resume downloads")
-    from reportlab.lib.colors import HexColor
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import ParagraphStyle
-    from reportlab.platypus import Paragraph, SimpleDocTemplate
-
-    base = ParagraphStyle("text", fontName="Helvetica", fontSize=10, leading=14, spaceAfter=2)
-    styles = {
-        "name": ParagraphStyle("name", base, fontName="Helvetica-Bold", fontSize=18, leading=22),
-        "contact": ParagraphStyle("contact", base, textColor=HexColor("#475569")),
-        "heading": ParagraphStyle("heading", base, fontName="Helvetica-Bold", fontSize=11, textColor=HexColor("#1d4ed8"), spaceBefore=10, spaceAfter=4),
-        "bullet": ParagraphStyle("bullet", base, leftIndent=12, bulletIndent=2),
-        "text": base,
-    }
-
-    def safe(text):
-        # The built-in PDF font covers Western European text only.
-        text = text.replace("→", "to").replace("₹", "Rs ")
-        return escape(text.encode("cp1252", "replace").decode("cp1252"))
-
-    story = [
-        Paragraph(safe(text), styles[kind], bulletText="•" if kind == "bullet" else None)
-        for kind, text in parse(draft)
-    ]
-    buffer = io.BytesIO()
-    SimpleDocTemplate(buffer, pagesize=A4, leftMargin=54, rightMargin=54, topMargin=48, bottomMargin=48,
-                      title="Resume").build(story)
-    return buffer.getvalue()

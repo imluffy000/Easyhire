@@ -66,7 +66,7 @@ def go(route):
     st.query_params.from_dict(ROUTES[route])
 
 
-def start_interview(name=""):
+def start_interview(name="", resume_text=""):
     """Open the interview with the resume, role and job description already filled in."""
     mine = data()
     state = st.session_state
@@ -78,7 +78,7 @@ def start_interview(name=""):
     name = name or state.get("name", "")
     state.name = name
     state.role = mine["role"] or "the role in this job description"
-    state.resume_text = mine["resume_text"]
+    state.resume_text = resume_text or mine["resume_text"]
     state.job_description = mine["job_description"]
     state.chat = [
         {"who": "assistant", "text": "Hi! What's your name?"},

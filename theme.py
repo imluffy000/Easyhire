@@ -83,6 +83,7 @@ ROUTES = {
     "resumes": {"view": "resumes"},
     "history": {"view": "history"},
     "settings": {"view": "settings"},
+    "logout": {"view": "logout"},
 }
 
 

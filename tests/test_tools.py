@@ -1,6 +1,5 @@
 """ATS scoring and resume tailoring, with the AI mocked out."""
 
-import io
 import unittest
 from unittest import mock
 
@@ -96,17 +95,6 @@ class BuilderTests(unittest.TestCase):
         self.assertNotIn("Kubernetes", draft)
         self.assertEqual(left_out, ["Kubernetes"])
         self.assertTrue(draft.startswith("Asha Rao\nasha@example.com"))
-
-    def test_both_downloads_hold_the_edited_text(self):
-        from docx import Document
-        from pypdf import PdfReader
-
-        draft = "Asha Rao\nasha@example.com\n\nPROJECTS\n- Edited <by> hand & checked"
-        word = "\n".join(p.text for p in Document(io.BytesIO(builder.to_docx(draft))).paragraphs)
-        self.assertIn("Edited <by> hand & checked", word)
-        pdf = PdfReader(io.BytesIO(builder.to_pdf(draft))).pages[0].extract_text()
-        self.assertIn("Edited <by> hand & checked", pdf)
-
 
 if __name__ == "__main__":
     unittest.main()
