@@ -152,7 +152,49 @@ def choose():
 {star(128, 52, 1, BUTTER)}{star(300, 46, 1, LILAC, -2)}{star(390, 282, .8, SKY, -4)}"""
 
 
+def desk():
+    """The interviewer at a desk: headset, laptop, a typing hand and an occasional wave."""
+    motion = (
+        "<style>.hello{animation:hello 7s ease-in-out infinite;transform-box:view-box;transform-origin:250px 180px}"
+        ".glow{animation:glow 3.2s ease-in-out infinite}"
+        "@keyframes hello{0%,60%,100%{transform:rotate(0)}68%,80%{transform:rotate(8deg)}74%,86%{transform:rotate(-4deg)}}"
+        "@keyframes glow{0%,100%{opacity:.35}50%{opacity:1}}"
+        "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>"
+    )
+    wave = (
+        '<g class="hello">'
+        + shape("M246 176c18 6 36-2 44-18l14-36 20 8-16 42c-10 24-36 32-60 22z", BLUE)
+        + shape("M310 122c-6-8-8-20-3-21 4-1 5 6 6 9-2-13 1-19 5-18 4 0 4 8 4 16 2-12 5-16 8-14 4 2 0 10-1 17 3-7 8-9 9-6 1 5-4 13-8 20z", SKIN)
+        + "</g>"
+    )
+    headset = (
+        '<g class="sway"><path class="l" style="stroke-width:5" d="M190 122c-12-66 68-72 62-6"/>'
+        f'<rect class="o" x="182" y="114" width="15" height="28" rx="7" fill="{BLUE}"/>'
+        '<path class="l" style="stroke-width:3" d="M189 140c2 18 14 22 26 19"/>'
+        f'<circle class="o glow" cx="218" cy="159" r="4.5" fill="{MINT}"/></g>'
+    )
+    rows = "".join(
+        f'<rect class="glow" style="animation-delay:{i * .5:.1f}s" x="112" y="{232 + i * 12}" width="{w}" height="5" rx="2.5" fill="{BLUE}"/>'
+        for i, w in enumerate((46, 32, 40))
+    )
+    return f"""{motion}{backdrop(SKY, PEACH)}
+<g class="breathe">{neck(220, 176)}
+{shape("M194 170c-26 8-36 34-34 66l4 62h112l4-62c2-32-10-58-36-66z", BLUE)}
+{shape("M204 166q14 18 34 2l-3 15q-13 9-26-4z", "#fff")}
+{head(220, 134, -3)}{headset}</g>{wave}
+<g class="type">{shape("M180 192c-18 14-26 42-18 58 8 12 26 10 48 4l-4-18-26 4c-2-14 4-28 14-36z", BLUE)}
+{shape("M204 238c10-4 20-4 24 2 3 6-8 10-22 14z", SKIN)}</g>
+{shape("M90 218h92l16 68h-92z", "#fff")}{rows}{shape("M104 286h120v10H104z", INK)}
+{shape("M44 296h352v15H44z", BUTTER)}{line("M72 311v43M368 311v43")}
+<g transform="translate(362 296) scale(.55)">{leaves(0, 0, -1)}</g>
+{shape("M296 268h30l-4 28h-22z", "#fff")}{line("M326 274c12 0 12 14-1 14")}
+{floor()}
+{bubble(92, 78, "Hello!")}
+{star(120, 62, .9, BUTTER)}{star(386, 76, .8, MINT, -2)}"""
+
+
 SCENES = {
+    "desk": (desk, "Your AI interviewer at a desk with a laptop and headset, waving"),
     "welcome": (welcome, "The Easyhire character waving hello"),
     "career": (career, "The character pointing at a target for the role you want"),
     "resume": (resume, "The character looking over a resume"),

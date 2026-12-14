@@ -52,6 +52,7 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `report.py`, `report_art.py` | The practice review after an interview and its drawings |
 | `access.py` | All permission checks, route guard and safe sign-in redirects |
 | `database.py` | Path of the SQLite file shared by `auth.py` and `guest.py` |
+| `lobby_ui.py` | Video interview readiness lobby: welcome and interview facts |
 | `guest.py` | The guest's free interview entitlement, checked on the server |
 | `conversion.py` | Account invitation shown to guests |
 | `auth_panel.py` | Illustration carousel on the account screens |
@@ -64,7 +65,7 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `transcript.py` | Splits a video call's transcript into one answer per question |
 | `evaluation.py` | Marks each answer and calculates every score |
 | `tests/` | Engine and resume-tool tests with faked services: `python -m unittest discover tests` |
-| `secure_interview/` | Monitored interview window |
+| `secure_interview/` | Device checks, the start button and the monitored interview window |
 | `avatar.py` | Beyond Presence agent and transcript calls |
 | `utils.py` | API keys, resume parsing and text cleanup |
 | `PRD.md` | Original version 1 specification |

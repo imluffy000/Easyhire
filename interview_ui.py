@@ -30,7 +30,8 @@ def stepper_html(current):
         )
     return (
         f'<ol class="steps" aria-label="Progress">{"".join(items)}</ol>'
-        f'<p class="step-count">Step {current + 1} of 4 · {STEPS[current][0]}</p>'
+        f'<p class="step-count">Step {current + 1} of 4 — {STEPS[current][0]}</p>'
+        f'<div class="step-bar" aria-hidden="true"><span style="width:{(current + 1) * 25}%"></span></div>'
     )
 
 
@@ -62,7 +63,7 @@ STYLES = """
 [data-testid="stMain"] .steps li.done span.msr { background:var(--blue); border-color:var(--blue); color:#fff; animation:pop-in .4s var(--ease); }
 [data-testid="stMain"] .steps li.now { color:var(--ink); font-weight:700; }
 [data-testid="stMain"] .steps li.now span.msr { border-color:var(--blue); color:var(--blue); box-shadow:0 0 0 4px #dbeafe; }
-.step-count { display:none; }
+.step-count, .step-bar { display:none; }
 @keyframes fill-line { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 @keyframes pop-in { from { transform:scale(.6); } to { transform:scale(1); } }
 
@@ -110,7 +111,6 @@ STYLES = """
 [data-testid="stMain"] ul.chips-info { display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:0; padding:0; }
 [data-testid="stMain"] .chips-info li { margin:0; padding:5px 13px; border-radius:99px; background:#eef2fb; font-size:13px; }
 [data-testid="stMain"] .chips-info li.live { background:#dbeafe; color:#1e3a8a; font-weight:600; }
-.st-key-workspace { max-width:820px; margin:0 auto; }
 
 .q-progress { height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
 .q-progress span { display:block; height:100%; background:var(--blue); transition:width .4s var(--ease); }
@@ -150,10 +150,6 @@ STYLES = """
 [data-testid="stMain"] p.mode-title { margin:20px 0 8px; }
 [data-testid="stMain"] p.mode-text { margin:0 0 14px; line-height:1.6; }
 [data-testid="stMain"] .facts li { margin:6px 0; }
-.st-key-workspace { background:#fff; border:1px solid var(--line); border-radius:24px; padding:clamp(24px,5vh,56px); min-height:calc(100dvh - 200px); justify-content:center; }
-.st-key-workspace h1 { text-align:center; }
-[data-testid="stMain"] .st-key-workspace p.lead { text-align:center; }
-[data-testid="stMain"] .st-key-workspace ul.chips-info { justify-content:center; }
 
 /* Text interview: 12px inside a group, 20px between the question and the answer, 28px between groups. */
 .st-key-screen_text { gap:0; }
@@ -173,8 +169,8 @@ STYLES = """
     [data-testid="stMain"] ol.steps { display:none !important; }
     [data-testid="stMain"] p.step-count { display:block; text-align:center; font-size:13px; font-weight:600; color:#193dbb; margin:0; }
     .st-key-topnav { flex-wrap:nowrap !important; gap:2px; }
-    .st-key-topnav .status-pill, .st-key-topnav .account { display:none !important; }
-    [class*="st-key-topbar"] button p { display:none; }
+    .st-key-topnav .status-pill { display:none !important; }
+    .st-key-topbar_back button p, .st-key-topbar_home { display:none !important; }
     .st-key-stage [data-testid="stHorizontalBlock"]:has(.scene-box) { flex-direction:column; }
     .st-key-stage [data-testid="stHorizontalBlock"]:has(.scene-box) > [data-testid="stColumn"] { width:100% !important; flex:0 0 auto !important; min-width:0 !important; }
     .scene-box { border-radius:16px; padding:2px; }
@@ -185,7 +181,8 @@ STYLES = """
     .st-key-screen_chat > [data-testid="stLayoutWrapper"]:has(> .st-key-chatlog) { flex:0 0 auto; }
     .st-key-chatlog { height:auto; max-height:34vh; }
     .st-key-card_video, .st-key-card_text { min-height:0; }
-    .st-key-workspace { min-height:0; padding:16px; }
+    .step-bar { display:block; height:4px; margin-top:6px; border-radius:2px; background:var(--line); overflow:hidden; }
+    .step-bar span { display:block; height:100%; background:var(--blue); }
     .st-key-stage [data-testid="stElementContainer"]:has(.stage-copy), .st-key-stage [data-testid="stElementContainer"]:has(.intro), .st-key-stage [data-testid="stElementContainer"]:has(.minutes) { display:none; }
     .st-key-stage [data-testid="stVerticalBlock"] { gap:10px; }
     [data-testid="stMain"] .st-key-chips [data-testid="stButton"] button { min-height:44px; }

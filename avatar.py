@@ -8,6 +8,8 @@ from utils import clean_one_line, get_key
 
 AVATAR_ID = "2ed7477f-3961-4ce1-b331-5e4530c55a57"
 BASE_URL = "https://api.bey.dev"
+# The longest a video interview can run. secure_interview/secure.html counts the same.
+MAX_MINUTES = 5
 
 
 def request_headers():
@@ -81,7 +83,7 @@ def create_interviewer(name, role, questions):
         "system_prompt": system_prompt[:10000],
         "language": "en",
         "greeting": greeting[:1000],
-        "max_session_length_minutes": 5,
+        "max_session_length_minutes": MAX_MINUTES,
     }
     try:
         response = requests.post(

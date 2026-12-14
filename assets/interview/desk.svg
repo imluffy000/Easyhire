@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 370" role="img" aria-label="Your AI interviewer at a desk with a laptop and headset, waving"><style>
+.o{stroke:#1b1f4b;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.l{fill:none;stroke:#1b1f4b;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+text{font-family:Poppins,system-ui,sans-serif;fill:#111827;font-weight:600;font-size:11px}
+.soft{fill:#64748b;font-weight:500;font-size:9.5px}
+.breathe{animation:breathe 3.8s ease-in-out infinite}
+.sway{animation:sway 5.6s ease-in-out infinite}
+.blink{animation:blink 5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.type{animation:type .62s ease-in-out infinite}
+.gesture{animation:gesture 4.2s ease-in-out infinite;transform-box:view-box}
+.float{animation:float 4s ease-in-out infinite}
+.say{animation:say 7s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom left}
+.voice{animation:voice 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.grow{animation:grow 7s cubic-bezier(.22,1,.36,1) infinite;transform-box:fill-box;transform-origin:bottom}
+.tick{stroke-dasharray:26;animation:tick 7s ease-in-out infinite}
+.spin{animation:spin 6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.blob{animation:blob 9s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes sway{0%,100%{transform:translate(0,0)}35%{transform:translate(1.5px,-1px)}70%{transform:translate(-1.5px,.5px)}}
+@keyframes blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.1)}}
+@keyframes type{0%,100%{transform:translate(0,0)}50%{transform:translate(1px,-2.5px)}}
+@keyframes gesture{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+@keyframes float{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes say{0%{opacity:0;transform:scale(.9)}10%,86%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
+@keyframes voice{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes grow{0%{transform:scaleY(.12)}28%,90%{transform:scaleY(1)}100%{transform:scaleY(.12)}}
+@keyframes tick{0%{stroke-dashoffset:26}12%,94%{stroke-dashoffset:0}100%{stroke-dashoffset:26}}
+@keyframes spin{0%,100%{transform:rotate(-14deg) scale(.85)}50%{transform:rotate(18deg) scale(1.08)}}
+@keyframes blob{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.025) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><style>.hello{animation:hello 7s ease-in-out infinite;transform-box:view-box;transform-origin:250px 180px}.glow{animation:glow 3.2s ease-in-out infinite}@keyframes hello{0%,60%,100%{transform:rotate(0)}68%,80%{transform:rotate(8deg)}74%,86%{transform:rotate(-4deg)}}@keyframes glow{0%,100%{opacity:.35}50%{opacity:1}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><path class="blob" d="M60 118C100 46 192 78 266 52s152 30 150 112-4 112-60 162-176 34-244 0S20 188 60 118z" fill="#dbeafe" opacity=".75"/><circle cx="52" cy="112" r="14" fill="#ffc9ae"/>
+<g class="breathe"><path class="o" d="M211 154v26q9 10 20 0l-1-28z" fill="#f6c3a4" /><path d="M211 164q10 9 20-1v9q-9 7-20 0z" fill="#e9a487" opacity=".7"/>
+<path class="o" d="M194 170c-26 8-36 34-34 66l4 62h112l4-62c2-32-10-58-36-66z" fill="#204cdb" />
+<path class="o" d="M204 166q14 18 34 2l-3 15q-13 9-26-4z" fill="#fff" />
+<g transform="translate(220 134) rotate(-3)"><g class="sway">
+<path class="o" d="M-12-30C-40-62-68-22-34-14c10 2 20-4 22-16z" fill="#1b1f4b" />
+<path class="o" d="M6-37c30-4 40 22 32 44-5 15 3 27 17 29-14 12-40 8-40-17z" fill="#1b1f4b" />
+<path class="o" d="M-23-8c0-18 10-29 25-29s25 12 24 31C25 15 15 33 0 34c-14 0-23-18-23-42z" fill="#f6c3a4" />
+<ellipse class="o" cx="26" cy="3" rx="5.5" ry="8" fill="#f6c3a4"/>
+<path class="o" d="M-26-2c-8-30 14-45 34-42 22 3 30 20 22 40-14-3-24-12-28-25-6 14-15 24-28 27z" fill="#1b1f4b" />
+<path d="M-4-38c14-3 25 4 28 14" fill="none" stroke="#5a5fa8" stroke-width="2" stroke-linecap="round"/>
+<path class="l" d="M-17-3q6-4 11-1M7-5q6-3 11 1" />
+<g class="blink"><ellipse cx="-11" cy="5" rx="2.6" ry="3.4" fill="#1b1f4b"/><ellipse cx="12" cy="4" rx="2.6" ry="3.4" fill="#1b1f4b"/></g>
+<path class="l" d="M2 3q-1 7-5 9 3 2 6 0" style="stroke-width:1.7"/>
+<ellipse cx="-16" cy="14" rx="5" ry="3.5" fill="#ff9a84" opacity=".6"/><ellipse cx="17" cy="13" rx="5" ry="3.5" fill="#ff9a84" opacity=".6"/>
+<path class="l" d="M-9 15q8 8 18-1" />
+<circle class="o" cx="27" cy="14" r="3.8" fill="#ffd873" style="stroke-width:1.6"/>
+</g></g><g class="sway"><path class="l" style="stroke-width:5" d="M190 122c-12-66 68-72 62-6"/><rect class="o" x="182" y="114" width="15" height="28" rx="7" fill="#204cdb"/><path class="l" style="stroke-width:3" d="M189 140c2 18 14 22 26 19"/><circle class="o glow" cx="218" cy="159" r="4.5" fill="#a9e6cd"/></g></g><g class="hello"><path class="o" d="M246 176c18 6 36-2 44-18l14-36 20 8-16 42c-10 24-36 32-60 22z" fill="#204cdb" /><path class="o" d="M310 122c-6-8-8-20-3-21 4-1 5 6 6 9-2-13 1-19 5-18 4 0 4 8 4 16 2-12 5-16 8-14 4 2 0 10-1 17 3-7 8-9 9-6 1 5-4 13-8 20z" fill="#f6c3a4" /></g>
+<g class="type"><path class="o" d="M180 192c-18 14-26 42-18 58 8 12 26 10 48 4l-4-18-26 4c-2-14 4-28 14-36z" fill="#204cdb" />
+<path class="o" d="M204 238c10-4 20-4 24 2 3 6-8 10-22 14z" fill="#f6c3a4" /></g>
+<path class="o" d="M90 218h92l16 68h-92z" fill="#fff" /><rect class="glow" style="animation-delay:0.0s" x="112" y="232" width="46" height="5" rx="2.5" fill="#204cdb"/><rect class="glow" style="animation-delay:0.5s" x="112" y="244" width="32" height="5" rx="2.5" fill="#204cdb"/><rect class="glow" style="animation-delay:1.0s" x="112" y="256" width="40" height="5" rx="2.5" fill="#204cdb"/><path class="o" d="M104 286h120v10H104z" fill="#1b1f4b" />
+<path class="o" d="M44 296h352v15H44z" fill="#ffd873" /><path class="l" d="M72 311v43M368 311v43" />
+<g transform="translate(362 296) scale(.55)"><g transform="translate(0 0) scale(-1 1)"><g class="sway">
+<path class="l" d="M0 0C-2-36 6-62 20-84" />
+<path class="o" d="M2-22C-24-22-32-40-30-48-8-48 4-36 2-22z" fill="#a9e6cd" />
+<path class="o" d="M6-48c22 4 36-8 38-18-20-6-36 2-38 18z" fill="#a9e6cd" />
+<path class="o" d="M14-72C-6-74-10-92-6-98 12-96 18-84 14-72z" fill="#a9e6cd" />
+<path class="o" d="M20-84c2-18 18-24 26-22-1 16-12 24-26 22z" fill="#a9e6cd" />
+</g></g></g>
+<path class="o" d="M296 268h30l-4 28h-22z" fill="#fff" /><path class="l" d="M326 274c12 0 12 14-1 14" />
+<path class="l" d="M18 354C130 351 300 357 424 353" />
+<g class="say"><path class="o" fill="#fff" d="M92 78h68a14 14 0 0 1 0 28h-54l-18 13 6-14a14 14 0 0 1 12-27z"/><text x="100" y="96" style="font-size:12.5px">Hello!</text></g>
+<g transform="translate(120 62) scale(0.9)"><path class="o spin" style="animation-delay:0s;stroke-width:1.6" d="M0-11q2 9 11 11-9 2-11 11-2-9-11-11 9-2 11-11z" fill="#ffd873"/></g><g transform="translate(386 76) scale(0.8)"><path class="o spin" style="animation-delay:-2s;stroke-width:1.6" d="M0-11q2 9 11 11-9 2-11 11-2-9-11-11 9-2 11-11z" fill="#a9e6cd"/></g></svg>

@@ -2,63 +2,272 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
 <style>
-  body { margin:0; font-family:"Poppins",system-ui,sans-serif; color:#0f172a; }
-  button { font-family:inherit; width:100%; min-height:46px; border:0; border-radius:8px; background:#1d4ed8; color:#fff; font-weight:700; font-size:14px; cursor:pointer; }
-  button:disabled { background:#94a3b8; cursor:default; }
-  p { margin:8px 0 0; font-size:13px; color:#52607a; }
+  :root { --blue:#204cdb; --ink:#111827; --muted:#64748b; --line:#e2e8f0; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Poppins",system-ui,sans-serif; color:var(--ink); font-size:14px; line-height:1.5; }
+  [hidden] { display:none !important; }
+  #app { display:flex; flex-direction:column; gap:16px; padding:2px; }
+  h2 { margin:0; font-size:16px; font-weight:600; }
+  p { margin:0; }
+  svg { flex:0 0 auto; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .box { border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+  ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 20px; }
+  li { display:flex; gap:10px; align-items:flex-start; }
+  li > svg { color:var(--blue); margin-top:2px; }
+  li b { display:block; font-weight:600; font-size:13.5px; }
+  li span { display:block; color:var(--muted); font-size:12.5px; }
+  li .state { font-weight:600; }
+  li .state[data-kind="ok"] { color:var(--ok); }
+  li .state[data-kind="warn"] { color:var(--warn); }
+  li .state[data-kind="bad"] { color:var(--bad); }
+  button { font-family:inherit; font-size:14px; font-weight:600; min-height:44px; padding:0 18px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); cursor:pointer; transition:background .18s, border-color .18s, transform .12s; }
+  button:hover { border-color:var(--blue); }
+  button:active { transform:scale(.99); }
+  button:focus-visible { outline:3px solid #93c5fd; outline-offset:1px; }
+  button:disabled { opacity:.55; cursor:default; }
+  button.primary { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:52px; border-color:var(--blue); background:var(--blue); color:#fff; font-size:15px; }
+  button.primary:hover { background:#193dbb; }
+  .note { color:var(--muted); font-size:12.5px; text-align:center; margin-top:8px; }
+  .note:empty { display:none; }
+  .alert { border:1px solid #fcd9a8; background:#fff7ed; color:#7c3a06; border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .panel { text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .row { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; }
+  .row p { flex:1 1 100%; }
+  .spinner { width:28px; height:28px; border-radius:50%; border:3px solid #dbeafe; border-top-color:var(--blue); animation:spin .9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (max-width:560px) { ul { grid-template-columns:1fr; } .head button { width:100%; } .row button { flex:1 1 100%; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
-<button id="open">Open secure interview window</button>
-<p id="status"></p>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9.5 16.5a4 4 0 0 1 5 0M12 20h.01"/></symbol>
+  <symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div id="app">
+  <section class="box" id="devices" aria-labelledby="devicesTitle">
+    <div class="head"><h2 id="devicesTitle">Device readiness</h2><button type="button" id="check">Check devices</button></div>
+    <ul>
+      <li><svg><use href="#mic"/></svg><div><b>Microphone</b><span class="state" id="s-mic">Not checked</span><span id="d-mic"></span></div></li>
+      <li><svg><use href="#wifi"/></svg><div><b>Network</b><span class="state" id="s-net">Not checked</span><span id="d-net"></span></div></li>
+      <li><svg><use href="#screen"/></svg><div><b>Browser</b><span class="state" id="s-web">Not checked</span><span id="d-web"></span></div></li>
+      <li><svg><use href="#sound"/></svg><div><b>Audio playback</b><span class="state" id="s-out">Not checked</span><span id="d-out"></span></div></li>
+    </ul>
+    <p class="note" id="summary" role="status"></p>
+  </section>
+
+  <section class="box" id="guide" aria-labelledby="guideTitle">
+    <div class="head"><h2 id="guideTitle">Before you begin</h2></div>
+    <ul>
+      <li><svg><use href="#mic"/></svg><div><b>Microphone</b><span>Allow microphone access so the interviewer can hear your answers.</span></div></li>
+      <li><svg><use href="#home"/></svg><div><b>Environment</b><span>Choose a quiet place with a stable internet connection.</span></div></li>
+      <li><svg><use href="#chat"/></svg><div><b>Conversation</b><span>Wait for the interviewer to finish speaking before answering.</span></div></li>
+      <li><svg><use href="#screen"/></svg><div><b>Interview window</b><span>Stay in it throughout. Switching tabs, or leaving the window or full screen, may record a warning. The third recorded warning ends the interview.</span></div></li>
+    </ul>
+  </section>
+
+  <div id="ready">
+    <p class="alert" id="problem" role="alert" hidden></p>
+    <button type="button" class="primary" id="open"><svg><use href="#mic"/></svg><span id="openText">Start my interview</span><svg><use href="#arrow"/></svg></button>
+    <p class="note">Opens in a dedicated interview window, where you choose “Enter full screen and begin”.</p>
+  </div>
+
+  <section class="box panel" id="preparing" role="status" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <h2>Preparing your interview</h2>
+    <p>In the interview window, choose “Enter full screen and begin”.</p>
+    <div class="row"><button type="button" id="show">Show the interview window</button><button type="button" id="cancel">Cancel</button></div>
+  </section>
+
+  <section class="box panel" id="live" hidden>
+    <h2 role="status">Your session is running</h2>
+    <p id="warnings" role="status"></p>
+    <div class="row" id="controls"><button type="button" id="back">Return to interview</button><button type="button" id="stop">End interview</button></div>
+    <div class="row" id="confirm" hidden><p>End the interview now? You cannot resume it.</p><button type="button" id="keep">Keep going</button><button type="button" id="yes">Yes, end it</button></div>
+    <div class="row" id="lost" hidden><p>This page can no longer reach the interview window.</p><button type="button" id="done">I have finished the interview</button></div>
+  </section>
+</div>
+
 <script>
-  // Streamlit component: opens secure.html and passes its reports back to Python.
-  const button = document.getElementById("open");
-  const status = document.getElementById("status");
-  let agentId = "", popup = null, watcher = null;
+  // Streamlit component: checks devices, opens secure.html and passes its reports to Python.
+  const el = (id) => document.getElementById(id);
+  let agentId = "", popup = null, watcher = null, restored = false;
   let state = { started: false, ended: false, violations: [] };
 
   const send = (type, data) =>
     window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
   const report = () => send("streamlit:setComponentValue", { value: state, dataType: "json" });
+  const resize = () => send("streamlit:setFrameHeight", { height: state.ended ? 0 : Math.ceil(el("app").getBoundingClientRect().height) });
+  new ResizeObserver(resize).observe(el("app"));
+
+  const open = () => !!popup && !popup.closed;
+
+  // Shows the part of the lobby that matches what has actually happened.
+  function draw() {
+    const preparing = !state.started && !state.ended && open();
+    el("devices").hidden = el("guide").hidden = el("ready").hidden = state.started || state.ended || preparing;
+    el("preparing").hidden = !preparing;
+    el("live").hidden = !state.started || state.ended;
+    el("controls").hidden = !open();
+    el("confirm").hidden = true;
+    el("lost").hidden = open();
+    el("warnings").textContent = state.violations.length ? "Warnings: " + state.violations.length + " of 3" : "";
+    el("app").hidden = state.ended;
+    resize();
+  }
+
+  function problem(text) {
+    el("problem").textContent = text;
+    el("problem").hidden = !text;
+    el("openText").textContent = text ? "Try again" : "Start my interview";
+  }
 
   function finish() {
     clearInterval(watcher);
-    button.disabled = state.started;
     // Closing the window before the call began is not an interview.
-    if (!state.started || state.ended) return;
+    if (!state.started) {
+      popup = null;
+      problem("The interview window was closed before the call began. Nothing was used.");
+      draw();
+      return;
+    }
+    if (state.ended) return;
     state.ended = true;
+    draw();
     report();
   }
 
-  button.addEventListener("click", () => {
-    if (popup && !popup.closed) { popup.focus(); return; }
+  el("open").addEventListener("click", () => {
+    if (open()) { popup.focus(); return; }
     popup = window.open("secure.html#" + encodeURIComponent(agentId), "_blank",
                         "popup,width=" + screen.availWidth + ",height=" + screen.availHeight);
     if (!popup) {
-      status.textContent = "Your browser blocked the window. Allow pop-ups for this site and try again.";
+      problem("Your browser blocked the interview window. Allow pop-ups for this site (look for the icon in the address bar), then select Try again.");
+      resize();
       return;
     }
-    status.textContent = "The interview is running in the secure window. Keep this tab open.";
+    problem("");
     clearInterval(watcher);
-    watcher = setInterval(() => { if (popup.closed) finish(); }, 1000);
+    watcher = setInterval(() => { if (popup && popup.closed) finish(); }, 1000);
+    draw();
   });
+  el("show").addEventListener("click", () => open() && popup.focus());
+  el("back").addEventListener("click", () => open() && popup.focus());
+  el("cancel").addEventListener("click", () => { clearInterval(watcher); if (open()) popup.close(); popup = null; draw(); });
+  el("stop").addEventListener("click", () => { el("controls").hidden = true; el("confirm").hidden = false; resize(); });
+  el("keep").addEventListener("click", draw);
+  el("yes").addEventListener("click", () => { if (open()) popup.close(); finish(); });
+  el("done").addEventListener("click", finish);
+
+  // --- Device checks. Each status is set only by the result of its own test. ---------------
+  function set(name, text, kind, detail) {
+    el("s-" + name).textContent = text;
+    el("s-" + name).dataset.kind = kind || "";
+    el("d-" + name).textContent = detail || "";
+  }
+
+  async function checkMicrophone() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return set("mic", "Unavailable", "bad", "This browser cannot use a microphone here. Open the site over HTTPS in a current browser.");
+    set("mic", "Checking…");
+    try {
+      // Opened only to confirm access, then released at once. Nothing is recorded.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const found = stream.getAudioTracks().some((track) => track.readyState === "live");
+      stream.getTracks().forEach((track) => track.stop());
+      if (found) set("mic", "Ready", "ok", "Access allowed and a microphone found.");
+      else set("mic", "Unavailable", "bad", "Connect a microphone and check again.");
+    } catch (error) {
+      if (error.name === "NotAllowedError" || error.name === "SecurityError")
+        set("mic", "Permission required", "warn", "Allow the microphone from the icon in the address bar, then check again.");
+      else if (error.name === "NotFoundError") set("mic", "Unavailable", "bad", "No microphone found. Connect one and check again.");
+      else set("mic", "Failed", "bad", "Close other apps using the microphone, then check again.");
+    }
+  }
+
+  async function checkNetwork() {
+    set("net", "Checking…");
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 8000);
+    try {
+      const app = await fetch("../../_stcore/health", { cache: "no-store", signal: stop.signal });
+      if (!app.ok) throw new Error("app");
+      await fetch("https://bey.chat/", { mode: "no-cors", cache: "no-store", signal: stop.signal });
+      set("net", "Ready", "ok", "Easyhire and the video service answered. Speed is not measured.");
+    } catch (error) {
+      set("net", "Failed", "bad", "Could not reach the service. Check your connection, VPN or firewall.");
+    }
+    clearTimeout(timer);
+  }
+
+  function checkBrowser() {
+    const able = window.isSecureContext && window.RTCPeerConnection && navigator.mediaDevices;
+    if (!able) return set("web", "Unavailable", "bad", "Use a current version of Chrome, Edge, Firefox or Safari.");
+    if (!document.documentElement.requestFullscreen) return set("web", "Limited", "warn", "Full screen is not supported here. A computer works best.");
+    set("web", "Ready", "ok", "Supports calls and full screen.");
+  }
+
+  async function checkSound() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return set("out", "Unavailable", "bad", "This browser cannot test sound.");
+    try {
+      const audio = new Context();
+      await Promise.race([audio.resume(), new Promise((done) => setTimeout(done, 1500))]);
+      if (audio.state !== "running") throw new Error("blocked");
+      const tone = audio.createOscillator(), level = audio.createGain();
+      level.gain.value = 0.05;
+      tone.connect(level).connect(audio.destination);
+      tone.onended = () => audio.close();
+      tone.start();
+      tone.stop(audio.currentTime + 0.35);
+      set("out", "Ready", "ok", "A short tone played. If you heard nothing, check your volume.");
+    } catch (error) {
+      set("out", "Failed", "bad", "Sound could not be played. Check your output device.");
+    }
+  }
+
+  el("check").addEventListener("click", async () => {
+    el("check").disabled = true;
+    el("summary").textContent = "Checking your devices…";
+    checkBrowser();
+    await Promise.all([checkSound(), checkNetwork(), checkMicrophone()]);
+    const failed = ["mic", "net", "web", "out"].filter((name) => el("s-" + name).dataset.kind !== "ok").length;
+    el("summary").textContent = failed ? failed + " of 4 checks need attention." : "All 4 checks passed.";
+    el("check").textContent = "Check again";
+    el("check").disabled = false;
+  });
+
+  // A microphone that is already blocked is worth saying before anyone presses a button.
+  if (navigator.permissions) navigator.permissions.query({ name: "microphone" }).then((permission) => {
+    if (permission.state === "denied") set("mic", "Permission required", "warn", "Allow the microphone from the icon in the address bar.");
+  }).catch(() => {});
 
   window.addEventListener("message", (event) => {
     if (event.data && event.data.type === "streamlit:render") {
-      agentId = event.data.args.agent_id;
+      const args = event.data.args;
+      agentId = args.agent_id;
+      // If this frame was rebuilt, carry on from what had already been reported.
+      if (!restored) { restored = true; state.started = !!args.started; state.ended = !!args.ended; draw(); }
       return;
     }
-    if (event.source !== popup || event.origin !== location.origin) return;
-    if (event.data.kind === "started") { state.started = true; report(); }
-    if (event.data.kind === "violation") { state.violations.push(event.data.text); report(); }
-    if (event.data.kind === "ended") finish();
+    if (!popup || event.source !== popup || event.origin !== location.origin) return;
+    if (event.data.kind === "started") { state.started = true; draw(); report(); }
+    if (event.data.kind === "violation") { state.violations.push(event.data.text); draw(); report(); }
+    if (event.data.kind === "ended" && state.started) finish();
   });
 
   send("streamlit:componentReady", { apiVersion: 1 });
-  send("streamlit:setFrameHeight", { height: 90 });
+  draw();
 </script>
 </body>
 </html>

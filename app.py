@@ -11,6 +11,7 @@ import streamlit.components.v1 as components
 import access
 import conversion
 import guest
+import lobby_ui
 import questions
 import shell
 import workspace
@@ -19,7 +20,7 @@ from tools_pages import show_ats, show_builder
 from upload_modal import _finish as keep_questions, show_upload_step, window_styles
 from interview_ui import STYLES, portrait_html, scene_html, stepper_html
 from report import STYLES as REPORT_STYLES, show_report
-from avatar import NoAnswers, create_interviewer, get_conversation_messages, get_minutes_left
+from avatar import MAX_MINUTES, NoAnswers, create_interviewer, get_conversation_messages, get_minutes_left
 from evaluation import evaluate
 from transcript import split_answers
 from auth import account_name, render_login, render_signup
@@ -76,7 +77,7 @@ def apply_dashboard_styles():
         # A new animation name for each step replays the fade between steps.
         f"@keyframes enter-{step} {{ from {{ opacity:0; transform:translateY(10px); }} to {{ opacity:1; transform:none; }} }}"
         f".st-key-stage {{ animation:enter-{step} .45s cubic-bezier(.22,1,.36,1) both; }}"
-        + STYLES + window_styles() + conversion.STYLES + (REPORT_STYLES if step == "scorecard" else ""),
+        + STYLES + lobby_ui.STYLES + window_styles() + conversion.STYLES + (REPORT_STYLES if step == "scorecard" else ""),
         page="interview",
     )
 
@@ -121,9 +122,11 @@ def show_topbar():
     current = {"name": 0, "role": 0, "prepare": 1, "resume": 1, "choose": 2, "video": 2, "text": 2}.get(step, 3)
     status = {
         "name": "Getting to know you", "role": "Getting to know you", "resume": "Preparing", "prepare": "Preparing",
-        "choose": "Questions ready", "video": "Video interview", "text": "Text interview",
+        "choose": "Questions ready", "video": "Video Interview", "text": "Text interview",
         "scoring": "Scoring", "scorecard": "Results",
     }[step]
+    # Leaving the page hangs up a running call, so nothing that leaves is offered during one.
+    on_call = step == "video" and call_is_live()
     with st.container(key="cardhead"):
         with st.container(horizontal=True, vertical_alignment="center", key="topnav"):
             st.markdown(
@@ -132,23 +135,42 @@ def show_topbar():
                 unsafe_allow_html=True,
                 width="stretch",
             )
-            # A signed-in person has no name question to go back to.
-            started = not account_email and step in ("video", "text", "scoring")
-            if step in PREVIOUS_STEP and not started and not (step == "role" and account_name(account_email)):
-                st.button("Back", key="topbar_back", icon=":material/arrow_back:", type="tertiary", on_click=go_back)
-            home = "Dashboard" if account_email else "Home"
-            st.button(home, key="topbar_home", icon=":material/home:", type="tertiary",
-                      on_click=workspace.go, args=("dashboard" if account_email else "home",))
-            st.markdown(
-                f'<span class="account">{html.escape(account_email or "Guest")}</span>',
-                unsafe_allow_html=True,
-                width="content",
-            )
-            if account_email and st.button("Log out", key="topbar_logout", icon=":material/logout:", type="tertiary"):
+            if not on_call:
+                show_nav_actions(account_email, step)
+        st.markdown(stepper_html(current), unsafe_allow_html=True)
+
+
+def show_nav_actions(account_email, step):
+    # A signed-in person has no name question to go back to.
+    started = not account_email and step in ("video", "text", "scoring")
+    if step in PREVIOUS_STEP and not started and not (step == "role" and account_name(account_email)):
+        st.button("Back", key="topbar_back", icon=":material/arrow_back:", type="tertiary", on_click=go_back)
+    home, target = ("Dashboard", "dashboard") if account_email else ("Home", "home")
+    st.button(home, key="topbar_home", icon=":material/home:", type="tertiary", on_click=workspace.go, args=(target,))
+    who = account_name(account_email) or account_email or ""
+    with st.container(key="usermenu", width="content"):
+        with st.popover(who[:1].upper() if who else ":material/person:", help="Account menu"):
+            if not account_email:
+                st.markdown(
+                    '<p class="menu-who">You are practising as a guest.</p>'
+                    '<a class="menu-link" href="?" target="_self">Home</a>'
+                    '<a class="menu-link" href="?view=login" target="_self">Log in</a>'
+                    '<a class="menu-link" href="?view=signup" target="_self">Create account</a>',
+                    unsafe_allow_html=True,
+                )
+                return
+            st.markdown(f'<p class="menu-who account">{html.escape(account_email)}</p>', unsafe_allow_html=True)
+            st.button(home, key="topbar_menu_home", on_click=workspace.go, args=(target,), use_container_width=True)
+            if st.button("Log out", key="topbar_logout", icon=":material/logout:", use_container_width=True):
                 access.logout()
                 st.query_params.from_dict({"view": "login"})
                 st.rerun()
-        st.markdown(stepper_html(current), unsafe_allow_html=True)
+
+
+def call_is_live():
+    """True while the secure window reports a call that has started and not ended."""
+    state = st.session_state.get(f"secure_{st.session_state.get('agent_id')}") or {}
+    return bool(state.get("started") and not state.get("ended"))
 
 
 # Where Back leads, and how much of the conversation is kept on the way there.
@@ -358,7 +380,7 @@ def show_choose_screen():
         return
     if video_clicked:
         try:
-            with st.spinner("Getting your video interviewer ready..."):
+            with st.spinner("Preparing your interview: connecting your AI interviewer..."):
                 agent_id = create_interviewer(
                     st.session_state.name,
                     st.session_state.role,
@@ -380,40 +402,42 @@ def show_choose_screen():
 
 
 def show_video_screen():
-    # A focused workspace: the interview itself runs in a separate monitored window.
-    st.title(f"Your interview, {st.session_state.name}", anchor=False)
-    st.markdown(
-        '<p class="lead">It opens in a secure full screen window. Say hello after the greeting, '
-        "then speak your answers. Switching tabs or apps is recorded, and the third time ends the interview.</p>",
-        unsafe_allow_html=True,
-    )
-    status = st.empty()
+    # The readiness lobby. The interview itself runs in a separate monitored window, and
+    # that window's reports are the only thing that moves this screen from state to state.
     agent_id = st.session_state.agent_id
+    key = f"secure_{agent_id}"
+    header = st.container(key="lobby_head")
     slot = st.empty()
     with slot:
-        state = secure_interview(agent_id=agent_id, key=f"secure_{agent_id}", default=None)
-    if state:
-        st.session_state.violations = state.get("violations", [])
-    ended = bool(state and state.get("ended"))
-    if state and state.get("started"):
-        interview_id = st.session_state.interview["interview_id"]
+        before = st.session_state.get(key) or {}
+        state = secure_interview(
+            agent_id=agent_id, started=bool(before.get("started")), ended=bool(before.get("ended")),
+            key=key, default=None,
+        ) or {}
+    st.session_state.violations = state.get("violations", [])
+    started, ended = bool(state.get("started")), bool(state.get("ended"))
+    interview_id = st.session_state.interview["interview_id"]
+    if started:
         guest.call_started(interview_id)
         if ended:
             guest.call_ended(interview_id)
-    # Only what the secure window actually reports is shown here.
-    label = "Ended" if ended else "In progress" if state and state.get("started") else "Not started"
-    minutes = st.session_state.get("minutes_left")
-    month = f"<li>{int(minutes)} video minutes left this month</li>" if isinstance(minutes, (int, float)) else ""
-    status.markdown(
-        f'<ul class="chips-info" role="status"><li class="live">{label}</li><li>{len(st.session_state.interview["questions"])} questions</li>'
-        f"<li>At most 5 minutes</li>{month}<li>{len(st.session_state.get('violations', []))} warnings</li></ul>",
-        unsafe_allow_html=True,
-    )
-    if st.button("I finished the interview", type="primary") or ended:
-        # Removing the component now makes the secure window hang up before scoring.
+    # A guest's very short call is handed back as unused, so there is nothing to score.
+    false_start = ended and guest.is_guest() and guest.status() == guest.AVAILABLE
+    stage = "failed" if false_start else "completed" if ended else "live" if started else "ready"
+    with header:
+        lobby_ui.show_header(st.session_state.get("name", ""), stage)
+        if stage == "ready":
+            lobby_ui.show_facts(
+                len(st.session_state.interview["questions"]), MAX_MINUTES, st.session_state.get("minutes_left"),
+            )
+        elif st.session_state.violations:
+            st.caption(f"Warnings recorded: {len(st.session_state.violations)} of 3")
+    if stage == "completed" and st.button("View my scorecard", type="primary", use_container_width=True):
         slot.empty()
-        time.sleep(1.5)
         st.session_state.step = "scoring"
+        st.rerun()
+    if stage == "failed" and st.button("Set up the interview again", type="primary", use_container_width=True):
+        st.session_state.step = "choose"
         st.rerun()
 
 
