@@ -8,8 +8,9 @@ from pydantic import BaseModel, field_validator
 
 FONTS = {
     # name: (PDF regular, PDF bold, PDF italic, Word font)
-    "Sans": ("Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Arial"),
-    "Serif": ("Times-Roman", "Times-Bold", "Times-Italic", "Times New Roman"),
+    # The PDF files are in resume_studio/fonts. They have the same widths as the Word fonts.
+    "Sans": ("LiberationSans-Regular", "LiberationSans-Bold", "LiberationSans-Italic", "Arial"),
+    "Serif": ("LiberationSerif-Regular", "LiberationSerif-Bold", "LiberationSerif-Italic", "Times New Roman"),
 }
 COLOURS = {"Black": "#111827", "Navy": "#1e3a8a", "Royal blue": "#204cdb", "Forest": "#14532d"}
 # Safe ranges: outside these a resume stops being readable.
@@ -20,7 +21,7 @@ class Settings(BaseModel):
     template: str = "modern"
     font: str = "Sans"
     size: float = 10.0       # body text, points
-    leading: float = 1.35    # line height, times the size
+    leading: float = 1.25    # line height, times the size
     gap: int = 10            # space before a section, points
     margin: int = 18         # page margin, millimetres
     colour: str = "Royal blue"

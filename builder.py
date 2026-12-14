@@ -87,6 +87,8 @@ def contact(source):
 def first_name_line(source):
     for line in source.splitlines():
         line = " ".join(line.split())
+        if line.rstrip(":").lower() in ("resume", "résumé", "cv", "curriculum vitae"):
+            continue
         if line and len(line) <= 60 and "@" not in line and not re.search(r"\d", line):
             return line
     return "Your name"
@@ -97,9 +99,11 @@ def toned_down(summary, source):
     said = _words(source)
     for word in INFLATED:
         if word not in said:
+            # "Experienced in X" must not be left as "in X".
+            summary = re.sub(rf"(^|[.!?]\s+){word}\s+in\b", r"\1Background in", summary, flags=re.I)
             summary = re.sub(rf"\b{word}\b,?\s*", "", summary, flags=re.I)
     summary = " ".join(summary.split())
-    return summary[:1].upper() + summary[1:]
+    return re.sub(r"(^|[.!?] )([a-z])", lambda found: found[1] + found[2].upper(), summary)
 
 
 def original_section(source, name):

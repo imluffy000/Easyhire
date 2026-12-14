@@ -94,6 +94,12 @@ Three user states: a new guest, a guest whose free interview is used, and a sign
 - Logging out keeps the entitlement, so it does not grant another free interview.
 - Limits: the entitlement follows a first-party cookie, so a guest who clears cookies or switches browser or device gets another free interview. Fingerprinting is deliberately not used. Refreshing mid-interview does not resume it (answers are not stored on the server); the attempt stays used.
 
+## Resume documents
+
+- The PDF embeds Liberation Sans or Serif from `resume_studio/fonts/` (SIL Open Font License), so the preview and the download look the same on any server. They cover Latin, Greek and Cyrillic. Other scripts are reported before export.
+- Uploaded text is split into sections only at headings Easyhire recognises; a name or employer written in capitals stays content.
+- Dependencies that the layout or documents rely on are held to known versions in `requirements.txt`.
+
 ## Navigation and layouts
 
 `shell.layout()` decides from the server session, never from the address:

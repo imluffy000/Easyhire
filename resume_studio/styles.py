@@ -2,8 +2,6 @@
 
 CSS = """
 [role="dialog"] button[aria-label="Close"] { min-width:40px; min-height:40px; }
-/* The shared font rule would otherwise spell the section icons out as words. */
-[data-testid="stExpander"] summary [data-testid="stExpanderIcon"], [data-testid="stExpander"] summary span[translate="no"] { font-family:"Material Symbols Rounded" !important; }
 [data-testid="stAppViewContainer"] { background:#f5f7fb; }
 [data-testid="stMainBlockContainer"] { max-width:1900px !important; }
 .studio-title h1 { margin:0 !important; font-size:clamp(22px,2.4vw,28px) !important; }
@@ -15,11 +13,24 @@ CSS = """
 [data-testid="stMain"] .st-key-studio_view { display:none; }
 .st-key-edit_side { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px; }
 .st-key-preview_side { position:sticky; top:12px; }
+/* On wide screens the editor scrolls by itself, so the preview never leaves the window. */
+@media (min-width:901px) {
+    .st-key-edit_side { max-height:calc(100dvh - 24px); overflow-y:auto; flex-wrap:nowrap !important; position:sticky; top:12px; }
+    .st-key-edit_side > * { flex-shrink:0; }
+}
 /* Keeps the preview column as tall as the editor, so the preview can stay in view. */
 .st-key-workbench [data-testid="stColumn"]:has(.st-key-preview_side) > [data-testid="stVerticalBlock"] { height:100%; }
 [data-testid="stMain"] .st-key-edit_side [role="tablist"] button { min-height:44px; padding:0 6px; border:0; border-radius:0; background:transparent; }
-[data-testid="stMain"] .st-key-edit_side [data-testid="stExpander"] summary { min-height:44px; }
+/* Section accordions: one level of border, an accent on the open one. */
+[data-testid="stMain"] .st-key-edit_side [data-testid="stExpander"] details { border:1px solid #e2e8f0; border-radius:10px; }
+[data-testid="stMain"] .st-key-edit_side [data-testid="stExpander"] details[open] { border-color:#204cdb; }
+[data-testid="stMain"] .st-key-edit_side [data-testid="stExpander"] summary { min-height:48px; padding:12px 14px; gap:10px; border-radius:10px; }
+[data-testid="stMain"] .st-key-edit_side [data-testid="stExpander"] summary:focus-visible { outline:3px solid #93c5fd; outline-offset:-3px; }
+[data-testid="stMain"] .st-key-edit_side [data-testid="stExpander"] summary p { margin:0; font-size:15px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
+[data-testid="stMain"] .st-key-edit_side [data-testid="stExpander"] summary [data-testid="stIconMaterial"] { font-size:20px; flex:0 0 auto; }
 .st-key-history, [class*="st-key-tools_"] { gap:6px; flex-wrap:wrap; }
+[data-testid="stMain"] .st-key-history { flex-direction:row !important; }
+.st-key-history > div { width:auto !important; flex:0 0 auto !important; }
 [data-testid="stMain"] p.was { font-size:13px !important; color:#64748b !important; margin:0; }
 .original { max-height:50vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13.5px; line-height:1.6; padding:12px; border:1px solid #e2e8f0; border-radius:10px; }
 .diff { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13.5px; line-height:1.6; padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; }

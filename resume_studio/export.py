@@ -2,6 +2,8 @@
 
 import io
 import re
+from functools import lru_cache
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 import access
@@ -11,19 +13,45 @@ from resume_studio.templates import COLOURS, FONTS, TEMPLATES
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
-# Look-alike characters the PDF fonts lack, and what to draw instead.
-_PLAIN = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2015": "\u2014", "\u2212": "-",
-                        "\u2009": " ", "\u200a": " ", "\u202f": " ", "\u200b": "", "\u2192": "to", "\u20b9": "Rs "})
+FONT_FOLDER = Path(__file__).with_name("fonts")
+# Hyphen look-alikes that AI services like to write. Fonts and word processors handle them badly.
+_HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00ad": "", "\u200b": ""})
+# Used only when the chosen font really has no such character.
+_INSTEAD = {"\u2012": "-", "\u2015": "\u2014", "\u2212": "-", "\u2009": " ", "\u200a": " ", "\u202f": " ",
+            "\u2192": "to", "\u20b9": "Rs ", "\u2713": "\u2022", "\u2605": "*"}
 
 
 def _clean(text):
-    return " ".join(_CONTROL.sub("", text).split())
+    return " ".join(_CONTROL.sub("", text.translate(_HYPHENS)).split())
 
 
-def unprintable(text):
-    """Characters the PDF fonts cannot draw (they cover Western European text)."""
-    plain = text.translate(_PLAIN)
-    return sorted({c for c in plain if c.encode("cp1252", "ignore") == b"" and not c.isspace()})
+@lru_cache(maxsize=None)
+def _register(family):
+    """Embed the family's TrueType files and return the characters all of them can draw."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    regular, bold, italic, _ = FONTS[family]
+    covered = None
+    for name in (regular, bold, italic):
+        font = TTFont(name, str(FONT_FOLDER / f"{name}.ttf"))
+        pdfmetrics.registerFont(font)
+        covered = set(font.face.charToGlyph) if covered is None else covered & set(font.face.charToGlyph)
+    pdfmetrics.registerFontFamily(regular, normal=regular, bold=bold, italic=italic, boldItalic=bold)
+    return frozenset(covered)
+
+
+def _drawable(text, family):
+    covered = _register(family)
+    text = text.translate(_HYPHENS)
+    return "".join(c if ord(c) in covered or c.isspace() else _INSTEAD.get(c, "?") for c in text)
+
+
+def unprintable(text, family="Sans"):
+    """Characters the PDF font cannot draw (scripts such as Devanagari, Arabic or Chinese)."""
+    covered = _register(family)
+    return sorted({c for c in text.translate(_HYPHENS)
+                   if ord(c) not in covered and not c.isspace() and c not in _INSTEAD and ord(c) >= 32})
 
 
 def blocks(resume):
@@ -74,6 +102,7 @@ def to_pdf(resume, settings):
 
     template = TEMPLATES[settings.template]
     regular, bold, italic, _ = FONTS[settings.font]
+    _register(settings.font)
     accent = HexColor(COLOURS[settings.colour])
     size, line = settings.size, settings.size * settings.leading
     align = {"alignment": TA_CENTER} if template.centred else {}
@@ -85,15 +114,14 @@ def to_pdf(resume, settings):
         "entry": ParagraphStyle("entry", base, fontName=bold),
         "date": ParagraphStyle("date", base, alignment=TA_RIGHT, textColor=HexColor("#475569")),
         "where": ParagraphStyle("where", base, fontName=italic, textColor=HexColor("#475569")),
-        "bullet": ParagraphStyle("bullet", base, leftIndent=12, bulletIndent=2, bulletFontName=regular),
+        "bullet": ParagraphStyle("bullet", base, leftIndent=12, bulletIndent=2, bulletFontName=regular, spaceBefore=2),
         "text": base,
     }
     margin = settings.margin * mm
     width = A4[0] - 2 * margin - 12  # the page frame pads 6pt each side
 
     def safe(text):
-        text = text.translate(_PLAIN)
-        return escape(text.encode("cp1252", "replace").decode("cp1252"))
+        return escape(_drawable(text, settings.font))
 
     def link(text):
         return f'<a href="{escape(_href(text), {chr(34): "&quot;"})}">{safe(text)}</a>'
@@ -135,7 +163,7 @@ def to_pdf(resume, settings):
             item = Table([[Paragraph(safe(text), styles["entry"]), Paragraph(safe(side), styles["date"])]],
                          colWidths=[width * 0.72, width * 0.28])
             item.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                                      ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                                      ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
                                       ("VALIGN", (0, 0), (-1, -1), "TOP")]))
         elif kind == "skills":
             label = f'<font name="{bold}">{safe(side)}:</font> ' if side else ""
@@ -187,8 +215,9 @@ def to_docx(resume, settings):
         for attribute in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
             fonts.attrib.pop(qn(attribute), None)
         style.paragraph_format.space_after = Pt(0)
-        style.paragraph_format.line_spacing = settings.leading * 0.85
+        style.paragraph_format.line_spacing = settings.leading * 0.9
     document.styles["Normal"].font.size = document.styles["List Bullet"].font.size = Pt(settings.size)
+    document.styles["List Bullet"].paragraph_format.space_before = Pt(2)
     title = document.styles["Title"]
     title.font.size, title.font.color.rgb = Pt(settings.size * 2), RGBColor(0x11, 0x18, 0x27)
     border = title.element.pPr.find(qn("w:pBdr")) if title.element.pPr is not None else None
@@ -239,5 +268,5 @@ def to_docx(resume, settings):
 
 
 def filename(resume, role, extension):
-    words = re.findall(r"[A-Za-z0-9]+", f"{resume.name} {role}")
+    words = re.findall(r"[^\W_]+", f"{resume.name} {role}")
     return f"{'-'.join(words)[:60] or 'resume'}-Resume.{extension}"

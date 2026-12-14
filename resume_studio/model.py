@@ -26,6 +26,8 @@ _HINTS = (
     ("achievements", ("achievement", "award", "honour", "honor")),
     ("publications", ("publication",)), ("languages", ("language",)),
 )
+# Sections a resume has at most one of.
+SINGLE = ("summary", "skills")
 BULLETS = ("-", "•", "*", "–", "▪", "●")
 
 _MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
@@ -103,13 +105,33 @@ def split_dates(text):
     return (rest, first, second) if second else (rest, "", first)
 
 
+# Words a section heading ends with, and the words that may come before them.
+_NOUNS = (r"summary|objective|profile|skills|technologies|experience|employment|internships?|projects|education|"
+          r"certifications?|certificates|licen[cs]es|achievements|awards|honou?rs|publications|languages|history|"
+          r"qualifications|background|interests|hobbies|activities|volunteering|leadership|responsibility|"
+          r"responsibilities|courses|coursework|training|references|declaration|strengths|memberships|affiliations|"
+          r"involvement|contributions|hackathons|competencies|expertise|about me")
+_BEFORE = (r"professional|career|executive|personal|work|relevant|industry|technical|key|core|academic|selected|major|"
+           r"other|additional|extra[- ]?curricular|volunteer|leadership|educational|employment|research|open[- ]source|"
+           r"positions? of")
+_HEADING = re.compile(rf"(?:(?:{_BEFORE})\s+)*(?:{_NOUNS})(?:\s+(?:summary|experience|history))?"
+                      rf"(?:\s*(?:&|and|/)\s*[\w ]+)?", re.I)
+# In capitals, any lead-in is accepted before these: "MACHINE LEARNING PROJECTS".
+_PLURALS = ("projects", "skills", "experience", "achievements", "certifications", "awards", "publications",
+            "activities", "interests", "courses")
+_CONTACT_HEADINGS = ("contact", "contact details", "contact information", "personal details", "personal information")
+_DOCUMENT_TITLES = ("resume", "résumé", "cv", "curriculum vitae")
+
+
 def is_heading(line):
+    """A known section heading. Capitals alone are not enough: names and employers are often written that way."""
     bare = line.rstrip(":").strip()
     if not bare or len(bare) > 40 or bare.startswith(BULLETS) or any(c.isdigit() for c in bare):
         return False
     words = bare.split()
-    known = len(words) <= 4 and kind_of(bare) != "custom" and bare[0].isupper() and not bare.endswith(".") and "," not in bare
-    return known or (bare.isupper() and len(words) <= 5)
+    if not bare[0].isupper() or bare.endswith(".") or "," in bare or len(words) > 5:
+        return False
+    return bool(_HEADING.fullmatch(bare)) or (bare.isupper() and words[-1].lower() in _PLURALS)
 
 
 def _contact_line(resume, line):
@@ -134,20 +156,34 @@ def _contact_line(resume, line):
 def from_text(text):
     """Read a plain-text resume: a draft made earlier, or the text of an uploaded PDF."""
     resume = Resume()
-    lines = [" ".join(line.split()) for line in text.replace("\r", "").split("\n")]
+    text = text.replace("\r", "").replace("\u2010", "-").replace("\u2011", "-").replace("\u00ad", "")
+    lines = [" ".join(line.split()) for line in text.split("\n")]
     lines = [line for line in lines if line]
-    if lines and len(lines[0]) <= 60 and "@" not in lines[0] and not re.search(r"\d", lines[0]) and not is_heading(lines[0]):
+    while lines and lines[0].rstrip(":").lower() in _DOCUMENT_TITLES:
+        lines.pop(0)
+    if lines and len(lines[0]) <= 60 and "@" not in lines[0] and not re.search(r"\d", lines[0]) \
+            and not is_heading(lines[0]) and lines[0].rstrip(":").lower() not in _CONTACT_HEADINGS:
         resume.name = lines.pop(0)
-    section, entry = None, None
+    section, entry, in_contact = None, None, False
     for line in lines:
+        if line.rstrip(":").lower() in _CONTACT_HEADINGS:
+            section, entry, in_contact = None, None, True
+            continue
         if is_heading(line):
             heading = line.rstrip(":").strip()
-            section = Section(kind=kind_of(heading), heading=heading.title() if heading.isupper() else heading)
-            resume.sections.append(section)
-            entry = None
+            kind = kind_of(heading)
+            # There is one summary and one skills section, however many headings lead to it.
+            section = resume.section(kind) if kind in SINGLE else None
+            if section is None:
+                section = Section(kind=kind, heading=heading.title() if heading.isupper() else heading)
+                resume.sections.append(section)
+            entry, in_contact = None, False
             continue
         if section is None:
             if not _contact_line(resume, line):
+                if in_contact and not resume.location and len(line) <= 40:
+                    resume.location = line
+                    continue
                 section = Section(kind="summary", heading="Summary", text=line)
                 resume.sections.append(section)
             continue

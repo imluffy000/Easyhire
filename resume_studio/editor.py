@@ -6,7 +6,7 @@ import streamlit as st
 
 import workspace
 from resume_studio import suggest
-from resume_studio.model import KINDS, Entry, Section
+from resume_studio.model import KINDS, SINGLE, Entry, Section
 from resume_studio.state import change, find, studio
 
 ICONS = {
@@ -189,8 +189,16 @@ def _entry(section, entry, index):
         _controls(section.id, entry.id, index, len(section.entries), "entry")
 
 
-def _add_section():
-    kind = st.session_state.new_section
+def addable(resume):
+    """Section types still worth offering. A second Experience would be another entry, not another section."""
+    present = {section.kind for section in resume.sections}
+    return [kind for kind in KINDS if kind == "custom" or kind not in present]
+
+
+def _add_section(key):
+    kind = st.session_state[key]
+    if kind is None or kind not in addable(studio()["resume"]):
+        return
     entries = [] if kind == "summary" else [Entry()]
     change(lambda r: r.sections.append(Section(kind=kind, heading=KINDS[kind], entries=entries)))
 
@@ -204,7 +212,13 @@ def show_editor():
         _field("Location", "resume", "location")
         _field("Links (LinkedIn, GitHub, portfolio), one per line", "resume", "links", box=st.text_area, lines="\n", height=90)
     for index, section in enumerate(resume.sections):
-        with st.expander(section.label(), icon=f":material/{ICONS.get(section.kind, 'add_box')}:"):
+        count = len(section.entries)
+        if section.kind not in SINGLE and count > 1:
+            # Drawn by CSS: a count in the label would make Streamlit treat it as a new, closed section.
+            st.markdown(f'<style>.st-key-section_{section.id} summary p::after {{ content:" ({count})"; '
+                        'font-weight:400; color:#64748b; }</style>', unsafe_allow_html=True)
+        with st.container(key=f"section_{section.id}"), st.expander(
+                section.label(), icon=f":material/{ICONS.get(section.kind, 'add_box')}:"):
             _field("Section heading", section.id, "heading")
             if section.kind == "summary":
                 _field("Summary", section.id, "text", box=st.text_area, height=140)
@@ -216,5 +230,9 @@ def show_editor():
                           args=(section.id,))
             _controls(None, section.id, index, len(resume.sections), "section")
     with st.container(horizontal=True, vertical_alignment="bottom", key="new_section_row"):
-        st.selectbox("Add a section", list(KINDS), key="new_section", format_func=KINDS.get)
-        st.button("Add", key="add_section", icon=":material/add:", on_click=_add_section)
+        # A new key after every change, so the box is empty again.
+        key = f"new_section_{studio()['rev']}_{len(resume.sections)}"
+        st.selectbox("Add a section", addable(resume), index=None, key=key, format_func=KINDS.get,
+                     placeholder="Choose a section")
+        st.button("Add", key="add_section", icon=":material/add:", on_click=_add_section, args=(key,),
+                  disabled=st.session_state.get(key) is None)

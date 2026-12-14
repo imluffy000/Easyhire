@@ -359,10 +359,16 @@ def _design():
 
 # --- Customise and export -------------------------------------------------------------------
 
-def _preview(key, height):
+def _preview(key, height, can_export=False):
     state = studio()
     data, pages = export.to_pdf(state["resume"], state["settings"])
-    preview_component(pdf=base64.b64encode(data).decode("ascii"), height=height, key=key, default=None)
+    pressed = preview_component(pdf=base64.b64encode(data).decode("ascii"), height=height, can_export=can_export,
+                                key=key, default=None)
+    # The toolbar's Export button reports the time it was pressed; act on each press once.
+    if pressed and pressed != state.get("export_pressed"):
+        state["export_pressed"] = pressed
+        state["stage"] = 3
+        st.rerun()
     return data, pages
 
 
@@ -384,7 +390,7 @@ def _customise():
             with fit:
                 _fit()
         with right, st.container(key="preview_side"):
-            _preview("live_preview", 820)
+            _preview("live_preview", 820, can_export=True)
 
 
 def _export():
@@ -392,7 +398,7 @@ def _export():
     mine = workspace.data()
     resume = state["resume"]
     errors, warnings = validate.check(resume, mine["resume_text"])
-    odd = export.unprintable(to_text(resume))
+    odd = export.unprintable(to_text(resume), state["settings"].font)
     if odd:
         warnings.append("The PDF font cannot draw these characters and will show “?”: " + " ".join(odd[:12]))
     left, right = st.columns([2, 3], gap="medium")

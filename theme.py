@@ -13,8 +13,9 @@ BASE_CSS = """
   --serif:"Poppins",system-ui,sans-serif; --sans:"Poppins",system-ui,sans-serif;
   --radius:8px;
 }
-html, body, [class*="st-"], button, input, textarea { font-family:var(--sans); }
-[data-testid="stIconMaterial"], span[class*="material-symbols"], .material-symbols-rounded { font-family:"Material Symbols Rounded" !important; }
+/* Icons are words drawn by an icon font, so the text font must never reach them. */
+html, body, [class*="st-"]:not([translate="no"]):not([data-testid*="Icon"]), button, input, textarea { font-family:var(--sans); }
+[data-testid="stIconMaterial"], [data-testid="stExpanderIcon"], span[translate="no"], span[class*="material-symbols"], .material-symbols-rounded { font-family:"Material Symbols Rounded" !important; }
 [data-testid="stAppViewContainer"] { background:var(--paper); color:var(--ink); }
 [data-testid="stHeader"] { background:transparent; }
 [data-testid="stSidebar"], [data-testid="stToolbar"], [data-testid="stStatusWidget"], [data-testid="stDecoration"], [data-testid="stAppDeployButton"] { display:none !important; }
