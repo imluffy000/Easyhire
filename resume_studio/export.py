@@ -89,7 +89,7 @@ def to_pdf(resume, settings):
         "text": base,
     }
     margin = settings.margin * mm
-    width = A4[0] - 2 * margin
+    width = A4[0] - 2 * margin - 12  # the page frame pads 6pt each side
 
     def safe(text):
         text = text.translate(_PLAIN)
