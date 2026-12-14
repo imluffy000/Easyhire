@@ -46,11 +46,24 @@ PAGES = {
     "resumes": show_resumes, "history": show_history, "settings": show_settings,
 }
 
+# A reload starts with empty session state: put a signed-in person back before anything
+# decides what to show, so protected pages open where they were and no log-in screen flashes.
+access.restore()
+access.sync_cookie()
 view = access.canonical(st.query_params.get("view"))
 if view == "logout":
-    access.logout()
-    st.query_params.from_dict({"view": "login"})
+    # Only from inside the app: a link on another site must not be able to sign anyone out.
+    if st.session_state.get("in_app"):
+        access.logout()
+        st.query_params.from_dict({"view": "login"})
+    else:
+        st.query_params.from_dict({"view": "dashboard"})
     st.rerun()
+st.session_state.in_app = True
+if st.session_state.pop("session_ended", False):
+    st.toast("Your session has ended. Please log in again.")
+if st.session_state.pop("restored", False) and view in ("ats", "builder", "resumes", "history", "interview"):
+    st.toast("You're still signed in. Work from before the refresh isn't saved, so add your resume again.")
 if view in PAGES:
     # Not signed in: show the sign-in prompt and stop. The page's own code never starts.
     if not access.PROTECTED[view]():
@@ -91,6 +104,8 @@ def clear_session():
     # Return every saved value to a fresh Screen 1 state.
     account_email = st.session_state.get("authenticated_email")
     guest_token = st.session_state.get("guest_token")
+    session = {k: st.session_state[k] for k in ("auth_session", "auth_ticket", "restore_tried", "in_app")
+               if k in st.session_state}
     asked_before = st.session_state.get("asked_before", [])
     # The resume and job description belong to the person, not to one interview.
     saved = st.session_state.get(workspace.KEY)
@@ -98,6 +113,7 @@ def clear_session():
         del st.session_state[key]
     if account_email:
         st.session_state.authenticated_email = account_email
+    st.session_state.update(session)
     if guest_token:
         st.session_state.guest_token = guest_token
     st.session_state.asked_before = asked_before

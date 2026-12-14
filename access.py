@@ -6,16 +6,19 @@ There are three kinds of visitor:
     guest, attempt used    may read the scorecard of that interview, nothing else
     signed-in user         may use every feature
 
-"Signed in" means `authenticated_email` is set in the server's session, which only
-the log-in and sign-up code can do after it has checked a password. Nothing in the
-address bar, a cookie or the page is ever believed.
+"Signed in" means `authenticated_email` is set in the server's session, which happens
+only after a password is checked, or when the session cookie matches a live session on
+the server (see sessions.py). Nothing in the address bar or the page is believed.
 """
 
+import json
 from typing import Callable
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 import guest
+import sessions
 
 # Pages a person may be sent to after signing in. Anything else is ignored.
 DESTINATIONS = ("dashboard", "interview", "ats", "builder", "resumes", "history", "settings")
@@ -29,7 +32,14 @@ class AccessDenied(Exception):
 
 def is_authenticated() -> bool:
     email = st.session_state.get("authenticated_email")
-    return isinstance(email, str) and bool(email.strip())
+    if not (isinstance(email, str) and email.strip()):
+        return False
+    # Asked again each time, so a log-out in another tab, or expiry, takes effect here too.
+    session_id = st.session_state.get("auth_session")
+    if session_id and not sessions.is_live(session_id):
+        _end_session()
+        return False
+    return True
 
 
 def has_used_free_interview() -> bool:
@@ -100,13 +110,22 @@ def safe_destination(wanted: str | None) -> str | None:
     return wanted if wanted in DESTINATIONS else None
 
 
-def logout() -> None:
-    """End the session and every private thing in it. The guest's used attempt stays recorded."""
+def _end_session() -> None:
+    """Forget everything private. The guest's used attempt stays recorded."""
     kept = st.session_state.get("guest_token")
     for key in list(st.session_state.keys()):
         del st.session_state[key]
     if kept:
         st.session_state.guest_token = kept
+    st.session_state.session_ended = True
+
+
+def logout() -> None:
+    """Revoke the session on the server, forget private data and clear the cookie."""
+    sessions.revoke(session_id=st.session_state.get("auth_session"), token=sessions.cookie_token())
+    _end_session()
+    del st.session_state["session_ended"]        # they asked for this, so no "expired" message
+    st.session_state.clear_cookie = True
 
 
 def sign_in(email: str) -> None:
@@ -115,3 +134,56 @@ def sign_in(email: str) -> None:
     if previous and previous != email:
         logout()
     st.session_state.authenticated_email = email
+    st.session_state.auth_session, st.session_state.auth_ticket = sessions.create(email)
+    st.session_state.pop("clear_cookie", None)
+
+
+def restore() -> None:
+    """Run at the top of every script run, before anything decides what to show.
+
+    A reload starts an empty session state. If the browser sent the cookie of a live
+    session, the account is put back before any page is drawn, so no log-in screen
+    appears on the way.
+    """
+    if st.session_state.get("authenticated_email"):
+        is_authenticated()                       # ends it here if it was revoked elsewhere
+        return
+    if st.session_state.get("restore_tried"):
+        return
+    st.session_state.restore_tried = True
+    token = sessions.cookie_token()
+    found = sessions.from_cookie(token)
+    if found:
+        st.session_state.auth_session, st.session_state.authenticated_email = found
+        st.session_state.restored = True
+    elif token:
+        st.session_state.session_ended = True
+        st.session_state.clear_cookie = True
+
+
+def sync_cookie() -> None:
+    """Ask the page to set or clear the HttpOnly cookie when the session has changed.
+
+    Draws into one fixed place so nothing below it moves. The ticket is single use.
+    """
+    sessions.install()
+    place = st.empty()
+    state = st.session_state
+    ticket = state.get("auth_ticket")
+    if ticket and not sessions.waiting(state.get("auth_session")):
+        ticket = state.auth_ticket = None
+    if ticket:
+        method, body = "POST", ticket
+    elif state.get("clear_cookie"):
+        method, body = "DELETE", ""
+    else:
+        return
+    with place:
+        components.html(_COOKIE_REQUEST % (json.dumps(method), json.dumps(body or None)), height=0)
+
+
+_COOKIE_REQUEST = """<script>
+const app = window.parent.location;
+const url = app.origin + app.pathname.replace(/\\/?$/, "/") + "easyhire/session";
+fetch(url, { method: %s, body: %s, credentials: "same-origin", headers: { "X-Easyhire-Session": "1" } });
+</script>"""

@@ -42,8 +42,8 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `landing.py` | Homepage |
 | `shell.py` | Public header, signed-in sidebar and shared page styles |
 | `workspace.py` | Resume, job description and results shared between features, per session |
-| `ats.py`, `builder.py` | ATS scoring; resume tailoring and PDF/DOCX export |
-| `tools_pages.py` | ATS Checker and Resume Builder screens |
+| `ats.py`, `builder.py` | ATS scoring; resume tailoring |
+| `tools_pages.py` | ATS Checker screen and the shared resume and job inputs |
 | `dashboard.py` | Overview, My Resumes, Interview History and Settings |
 | `feature_art.py` | Drawings for the homepage and tools |
 | `art.py` | Small icons |
@@ -51,6 +51,8 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 | `upload_modal.py` | Resume upload window |
 | `report.py`, `report_art.py` | The practice review after an interview and its drawings |
 | `access.py` | All permission checks, route guard and safe sign-in redirects |
+| `sessions.py` | Sessions that survive a reload, and the HttpOnly cookie endpoint |
+| `resume_studio/` | Structured resume, editor, live PDF preview, templates, comparison and PDF/DOCX export (pdf.js is bundled) |
 | `database.py` | Path of the SQLite file shared by `auth.py` and `guest.py` |
 | `lobby_ui.py` | Video interview readiness lobby: welcome and interview facts |
 | `guest.py` | The guest's free interview entitlement, checked on the server |
@@ -72,7 +74,7 @@ On Streamlit Community Cloud, add the same keys as app secrets.
 
 ## Known limitations
 
-- Refreshing the page logs you out and clears the visit's work; there is no persistent login or saved history.
+- Refreshing keeps you logged in but clears the visit's work (resume, drafts, interview and history); none of it is stored on the server.
 - The ATS score is Easyhire's own estimate, not any employer's system.
 - Tailoring checks numbers and listed skills against your resume, but not the wording of every sentence. Read the draft before sending it.
 - The ATS Checker and Resume Builder have no usage limit, so anyone with the link can spend your Groq quota.
@@ -91,6 +93,16 @@ Three user states: a new guest, a guest whose free interview is used, and a sign
 - The free interview moves AVAILABLE, IN_PROGRESS, CONSUMED in the `guest_sessions` table. It is reserved in one atomic transaction when the interview actually starts; setup, role, upload and mode changes do not use it. Two tabs cannot both reserve it.
 - Logging out keeps the entitlement, so it does not grant another free interview.
 - Limits: the entitlement follows a first-party cookie, so a guest who clears cookies or switches browser or device gets another free interview. Fingerprinting is deliberately not used. Refreshing mid-interview does not resume it (answers are not stored on the server); the attempt stays used.
+
+## Staying logged in
+
+`sessions.py` keeps you logged in across reloads, tabs and browser restarts.
+
+- After a password is checked, the server stores a session and the page swaps a single-use ticket for a random token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS). Only hashes are stored.
+- Each page load restores the account from that cookie before anything is drawn. Each permission check confirms the session is still live, so logging out in one tab stops the others.
+- Sessions end after 7 days, or 72 hours unused (`EASYHIRE_SESSION_DAYS`, `EASYHIRE_IDLE_HOURS`). There is no separate refresh token.
+- The cookie endpoint is added to Streamlit's own Tornado server, which is not a public Streamlit API. That is why the Streamlit version is capped; test reloads before raising it. It has not been tested on Streamlit Community Cloud or behind a reverse proxy.
+- Serve production over HTTPS. A proxy must pass the original `Host` header.
 
 ## Privacy
 

@@ -193,7 +193,7 @@ class PermissionTests(Database):
         st.session_state.update(authenticated_email="a@b.com", workspace={"resume_text": "secret"},
                                 result={"x": 1}, guest_token=self.token)
         access.logout()
-        self.assertEqual(list(st.session_state.keys()), ["guest_token"])
+        self.assertEqual(list(st.session_state.keys()), ["clear_cookie", "guest_token"])
         guest.reserve("a")
         guest.complete("a")
         access.logout()
