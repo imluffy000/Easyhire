@@ -148,6 +148,8 @@ def show_history():
         _empty("practise", "No interviews yet in this visit.", "interview", "Start an interview")
     for index, entry in enumerate(entries):
         score = "Not assessed" if entry["score"] is None else f"{entry['score']} / 100"
+        if entry["answered"] < entry["total"]:
+            score = "Incomplete - " + score
         with st.container(border=True):
             st.markdown(
                 f"**{entry['role']}** · {score}  \n{entry['at']} · {entry['mode'].title()} · "

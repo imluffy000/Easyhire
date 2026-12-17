@@ -24,6 +24,7 @@ STATUS_LABELS = {
     "skipped": "Skipped",
     "transcription_failed": "Transcription failed",
 }
+ANSWER_LIMIT = 2000
 SKIPPED_TEXT = re.compile(r"^\W*(skip|pass)( this( one| question)?)?\W*$", re.I)
 
 
@@ -102,6 +103,8 @@ def _tidy(values, limit=4):
 def evaluate(interview, answers, mode, resume_text, duration_seconds=None):
     """The whole scorecard. `answers` maps question id to the record of what was said."""
     access.ensure(lambda: access.can_score_interview(interview.get("interview_id")), "interview scoring")
+    if any(len(a.get("text", "")) > ANSWER_LIMIT for a in answers.values()):
+        raise ValueError("Shorten each answer to 2,000 characters before scoring.")
     questions = interview["questions"]
     statuses = {
         q["question_id"]: status_before_review(answers.get(q["question_id"], {}), mode) for q in questions
@@ -120,7 +123,7 @@ def evaluate(interview, answers, mode, resume_text, duration_seconds=None):
                     "expected_concepts": q["expected_concepts"],
                     "acceptable_alternatives": q["acceptable_alternatives"],
                     "rubric": q["rubric"],
-                    "candidate_answer": answers[q["question_id"]]["text"][:2000],
+                    "candidate_answer": answers[q["question_id"]]["text"],
                 }
                 for q in pending
             ],

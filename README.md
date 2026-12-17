@@ -139,3 +139,26 @@ Resume text, job descriptions and answers are sent to Groq. Video interviews run
 Each assessed answer is marked out of 100: technical accuracy 40, relevance 25, reasoning 20, clarity 15. The interview score is the average of the assessed answers, and completion (answered out of five) is shown separately. Skipped, unanswered and untranscribed questions are not scored.
 
 In video mode all five questions are given to the interviewer when the call is created, and the transcript is matched back to each question after the call. The app receives nothing live from the video window.
+
+## Transcript review and assessment limits
+
+Video interviews now include a confirmation screen. Compare draft answers with the original conversation and copy any unmatched replies into the right answer. Ambiguous prompts clear the previous match. Technical sentences such as “I repeat the process” count as answers. The original messages remain in the active interview session during editing. The text fallback also preserves long drafts.
+
+Each submitted answer must fit 2,000 characters. Edit longer answers before scoring. Only confirmed answer text goes into the answer field sent for evaluation. History marks incomplete interviews and the scorecard reports how many answers contributed to the average. Scores are practice feedback.
+
+## Free deployment for a text interview demo
+
+1. In [Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud), connect GitHub, select this repository and the reviewed branch, choose the root entry point `app.py`, and select Python 3.12. Dependencies come from `requirements.txt`.
+2. Create a [Groq Free](https://console.groq.com/docs/rate-limits) key with paid usage disabled. Check that the configured model is available and the project has enough tokens per minute for a five-answer review. In Advanced settings add these root-level TOML secrets, replacing the placeholder locally in the dashboard.
+
+   ```toml
+   GROQ_API_KEY = "replace-with-your-free-key"
+   EASYHIRE_TEXT_ONLY = "1"
+   ```
+
+3. Leave `BEY_API_KEY` unset. Text-only mode skips avatar usage checks and disables starting a video call. Video needs separate Beyond Presence entitlement. Verify the deployed app displays the disabled video button.
+4. Use a synthetic resume and throwaway credentials. Account, session, guest and rate-limit state use local SQLite and can reset when the host rebuilds. History and documents are session-scoped. Do not promise durable accounts or allow real applicant data in a public demo. Resume and answer content is sent to Groq. Restrict access for private testing.
+5. Check `/_stcore/health`, then test sign-up, reload, logout, guest text interview, skip, answer editing, scorecard and history. Verify an oversized answer remains editable. Test a quota failure without losing the draft. Check that the session cookie survives a normal reload over HTTPS.
+6. Monitor Cloud logs and Groq usage. The app may sleep. If quotas run out, wait for reset. Keep billing disabled. For rollback redeploy the last tested commit and revoke any exposed key. For permanent use migrate the SQLite-backed account and guest tables to durable storage first.
+
+Run `python -m unittest discover tests` before publishing. The suite uses simulated provider responses.

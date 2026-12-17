@@ -1,6 +1,7 @@
 """Streamlit screens for the Easyhire interview app."""
 
 import html
+import os
 import time
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +23,8 @@ from upload_modal import _finish as keep_questions, show_upload_step, window_sty
 from interview_ui import STYLES, WORKSPACE_STYLES, portrait_html, scene_html, stepper_html
 from report import STYLES as REPORT_STYLES, show_report
 from avatar import MAX_MINUTES, NoAnswers, create_interviewer, get_conversation_messages, get_minutes_left
-from evaluation import evaluate
+from evaluation import ANSWER_LIMIT, evaluate
+from transcript_review import confirm_answers
 from transcript import split_answers
 from auth import account_name, render_login, render_signup
 from utils import clean_one_line
@@ -276,6 +278,8 @@ def user_html(text):
 
 def check_free_minutes():
     # Check Beyond Presence once and keep the result for this session.
+    if os.getenv("EASYHIRE_TEXT_ONLY") == "1":
+        return
     if not st.session_state.get("minutes_checked", False):
         with st.spinner("Checking free avatar minutes..."):
             st.session_state.minutes_left = get_minutes_left()
@@ -421,7 +425,7 @@ def show_choose_screen():
         unsafe_allow_html=True,
     )
     minutes = st.session_state.get("minutes_left")
-    blocked = isinstance(minutes, int) and minutes < 2
+    blocked = isinstance(minutes, (int, float)) and minutes < 2 or os.getenv("EASYHIRE_TEXT_ONLY") == "1"
     left, right = st.columns(2)
     with left, st.container(key="card_video"):
         month = f"{int(minutes)} minutes left this month" if isinstance(minutes, (int, float)) else "Minutes left: unknown"
@@ -429,7 +433,7 @@ def show_choose_screen():
                   ["At most 5 minutes", month, "Needs your microphone"])
         video_clicked = st.button("Start video interview", type="primary", disabled=blocked, use_container_width=True)
         if blocked:
-            st.warning("This month's free avatar minutes are used up. Text mode still works.")
+            st.warning("Video is unavailable. Text mode still works.")
     with right, st.container(key="card_text"):
         mode_card("keyboard", "Text interview", "Type your answers at your own pace.",
                   [f"{count} questions", "No time limit", "No microphone needed"])
@@ -548,7 +552,7 @@ def show_text_screen():
             if key not in st.session_state:
                 st.session_state[key] = drafts[index]
             st.text_area(
-                f"Your answer to question {index + 1}", height=150, key=key, max_chars=2000,
+                f"Your answer to question {index + 1}", height=150, key=key, help="Up to 2,000 characters per answer.",
                 placeholder="Name the problem, what you did and the result.",
                 label_visibility="collapsed", on_change=keep_draft, args=(index,),
             )
@@ -571,6 +575,9 @@ def show_text_screen():
             )
             st.button(f"Edit answer {number + 1}", key=f"edit_{number}", type="tertiary", on_click=move_to, args=(number, count))
     if st.button("Submit my answers", type="primary"):
+        if any(len(answer.strip()) > ANSWER_LIMIT for answer in drafts):
+            st.error("Edit answers over 2,000 characters before submitting.")
+            return
         if not any(answer.strip() for answer in drafts):
             st.error("Please answer at least one question before submitting.")
             return
@@ -596,7 +603,10 @@ def seconds_between(messages):
 
 def keep_transcript(messages):
     interview = st.session_state.interview
-    answers = split_answers(messages, interview["questions"])
+    interview["unmatched"] = []
+    interview["original_transcript"] = messages
+    interview["confirmed"] = False
+    answers = split_answers(messages, interview["questions"], interview["unmatched"])
     interview["answers"] = answers
     interview["asked_count"] = sum(record["asked"] for record in answers.values())
     interview["duration_seconds"] = seconds_between(messages)
@@ -606,7 +616,7 @@ def use_text_mode():
     """Carry on in writing, keeping the same questions and anything already said."""
     interview = st.session_state.interview
     heard = interview.pop("answers", {})
-    drafts = [heard.get(q["question_id"], {}).get("text", "")[:2000] for q in interview["questions"]]
+    drafts = [heard.get(q["question_id"], {}).get("text", "") for q in interview["questions"]]
     st.session_state.answer_drafts = drafts
     for index in range(len(drafts)):
         st.session_state.pop(f"text_answer_{index}", None)
@@ -653,6 +663,8 @@ def show_scoring_screen():
                 use_text_mode()
                 st.rerun()
             return
+    if mode == "video" and not confirm_answers(interview):
+        return
     banner.markdown(
         '<div class="done" role="status"><h2>Reviewing your answers</h2>'
         "<p>Each answer is checked against its own question.</p></div>",

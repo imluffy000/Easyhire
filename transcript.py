@@ -6,8 +6,15 @@ candidate message belongs to the last prepared question the avatar asked before 
 
 import re
 
-REPEAT = re.compile(r"\b(repeat|say that again|come again|pardon|didn'?t (hear|catch))\b", re.I)
-SKIP = re.compile(r"^\W*((can|could|may) (we|i) )?(please )?(skip|pass|next question|move on)\b[\w\s,.']{0,30}$", re.I)
+REPEAT = re.compile(
+    r"\W*(?:(?:can|could|would) you )?(?:please )?"
+    r"(?:repeat(?: (?:that|it|the question|the last question))?|say that again|come again|pardon|"
+    r"(?:i )?didn['’]?t (?:hear|catch)(?: that| the question)?)(?:,? please)?\W*", re.I
+)
+SKIP = re.compile(
+    r"\W*(?:(?:can|could|may) (?:we|i) )?(?:please )?"
+    r"(?:skip|pass|next question|move on)(?: this(?: one| question)?)?(?:,? please)?\W*", re.I
+)
 
 
 def _words(text):
@@ -39,7 +46,7 @@ def _turns(messages):
     return turns
 
 
-def split_answers(messages, questions):
+def split_answers(messages, questions, unmatched=None):
     """One record per question id: what was said, when, and whether it was asked."""
     records = {
         q["question_id"]: {"asked": False, "text": "", "started_at": None, "completed_at": None, "skipped": False}
@@ -49,17 +56,20 @@ def split_answers(messages, questions):
     for turn in _turns(messages):
         if turn["sender"] == "ai":
             # The avatar's own speech only moves the pointer; it is never stored as an answer.
-            for question in questions:
-                if _asks(turn["text"], question["question_text"]):
-                    current = question["question_id"]
-                    records[current]["asked"] = True
+            matches = [q["question_id"] for q in questions if _asks(turn["text"], q["question_text"])]
+            # Never append a reply to a stale question after a paraphrase.
+            current = matches[0] if len(matches) == 1 else None
+            if current is not None:
+                records[current]["asked"] = True
             continue
         if current is None:
+            if unmatched is not None:
+                unmatched.append(turn["text"])
             continue
         record, said = records[current], turn["text"]
-        if len(said) < 80 and REPEAT.search(said):
+        if REPEAT.fullmatch(said):
             continue
-        if SKIP.match(said):
+        if SKIP.fullmatch(said):
             record["skipped"] = not record["text"]
             continue
         record["text"] = f"{record['text']} {said}".strip()
